@@ -106,7 +106,7 @@
         summary.day-title:hover { background: #f3ede0; }
 
         .questions-grid {
-            display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px;
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px;
             padding: 10px 14px 14px 14px; border-top: 1px dashed #e2d8c3;
         }
 
@@ -121,18 +121,19 @@
             font-weight: 600;
             margin-bottom: 6px;
             color: #2c3e50;
-            line-height: 1.2;
+            line-height: 1.25;
             display: -webkit-box;
             -webkit-line-clamp: 2;
             -webkit-box-orient: vertical;
             overflow: hidden;
             text-overflow: ellipsis;
             word-break: break-word;
-            max-height: 2.4em;
+            max-height: 2.5em;
         }
 
         .q-success { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
         .q-fail { background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
+        .q-untried { background: #f1f3f5; border: 1px solid #dee2e6; color: #495057; }
 
         .diff-tag {
             text-transform: uppercase; font-size: 0.68rem; font-weight: 800; display: inline-block; padding: 2px 6px; border-radius: 4px; margin-bottom: 4px;
@@ -162,6 +163,8 @@
 
     const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
+    const DIFF_ORDER = { easy: 1, medium: 2, hard: 3 };
+
     async function fetchProgressionData() {
         const loadingEl = document.getElementById('loading-state');
         const containerEl = document.getElementById('users-container');
@@ -171,10 +174,11 @@
             return;
         }
 
-        // 1. Récupération des questions existantes
+        // 1. Récupération de toutes les questions existantes
         const { data: questionsData, error: questionsError } = await supabaseClient
             .from('advent_questions')
-            .select('*');
+            .select('*')
+            .order('id', { ascending: true });
 
         if (questionsError) {
             console.error(questionsError);
@@ -196,114 +200,125 @@
 
         loadingEl.style.display = 'none';
 
-        // Indexer les questions actives
-        const validQuestionIds = new Set();
-        const validQuestionKeys = new Set();
-        const questionsMap = {};
+        const allQuestions = questionsData || [];
+        const questionsById = {};
+        const questionsByDay = {};
 
-        (questionsData || []).forEach(q => {
-            if (q.id) {
-                validQuestionIds.add(q.id);
-                questionsMap[q.id] = q;
-            }
-            const key = `${q.day}_${(q.difficulty || '').toLowerCase()}`;
-            validQuestionKeys.add(key);
-            questionsMap[key] = q;
+        allQuestions.forEach(q => {
+            questionsById[String(q.id)] = q;
+            const d = Number(q.day);
+            if (!questionsByDay[d]) questionsByDay[d] = [];
+            questionsByDay[d].push(q);
         });
 
-        // 3. Filtrer et dédoublonner la progression
-        const uniqueProgressMap = {};
+        // Trier les questions de chaque jour par difficulté (Easy -> Medium -> Hard) puis par ID
+        Object.keys(questionsByDay).forEach(d => {
+            questionsByDay[d].sort((a, b) => {
+                const diffA = DIFF_ORDER[(a.difficulty || '').toLowerCase()] || 99;
+                const diffB = DIFF_ORDER[(b.difficulty || '').toLowerCase()] || 99;
+                if (diffA !== diffB) return diffA - diffB;
+                return Number(a.id) - Number(b.id);
+            });
+        });
+
+        // 3. Regrouper la progression par utilisateur et par question_id unique
+        const usersMap = {};
 
         (progressData || []).forEach(entry => {
-            let matchedQuestion = null;
-            const diffLower = (entry.difficulty || '').toLowerCase();
-            const key = `${entry.day}_${diffLower}`;
+            const email = entry.user_email ? entry.user_email.toLowerCase() : "inconnu";
+            const qId = entry.question_id ? String(entry.question_id) : null;
 
-            if (entry.question_id && validQuestionIds.has(entry.question_id)) {
-                matchedQuestion = questionsMap[entry.question_id];
-            } else if (validQuestionKeys.has(key)) {
-                matchedQuestion = questionsMap[key];
+            // Ignorer les entrées dont la question a été supprimée
+            if (!qId || !questionsById[qId]) return;
+
+            if (!usersMap[email]) {
+                usersMap[email] = {
+                    progressByQId: {},
+                    activeDays: new Set()
+                };
             }
 
-            if (!matchedQuestion) return;
+            const dayNum = Number(questionsById[qId].day || entry.day);
+            usersMap[email].activeDays.add(dayNum);
 
-            entry.question_text = matchedQuestion.question_text || matchedQuestion.question || "Question";
-
-            const userEmail = entry.user_email ? entry.user_email.toLowerCase() : "inconnu";
-            // Clef unique par utilisateur, par jour ET par difficulté
-            const uniqueKey = `${userEmail}_day${entry.day}_diff${diffLower}`;
-
-            if (!uniqueProgressMap[uniqueKey]) {
-                uniqueProgressMap[uniqueKey] = { ...entry };
+            const existing = usersMap[email].progressByQId[qId];
+            if (!existing) {
+                usersMap[email].progressByQId[qId] = {
+                    completed: Boolean(entry.completed),
+                    attempts: entry.attempts || 1
+                };
             } else {
-                // En cas de doublon, on prend le meilleur résultat et le nombre minimal d'essais valide
-                const existing = uniqueProgressMap[uniqueKey];
-                existing.completed = existing.completed || entry.completed;
-                existing.attempts = Math.min(existing.attempts || 1, entry.attempts || 1);
+                existing.completed = Boolean(existing.completed || entry.completed);
+                existing.attempts = Math.max(existing.attempts || 1, entry.attempts || 1);
             }
         });
 
-        const validProgress = Object.values(uniqueProgressMap);
+        const userEmails = Object.keys(usersMap);
 
-        if (validProgress.length === 0) {
+        if (userEmails.length === 0) {
             containerEl.innerHTML = '<div class="empty-state">Aucune tentative ou progression enregistrée pour le moment.</div>';
             return;
         }
 
-        // 4. Regrouper par utilisateur et par jour
-        const usersMap = {};
-
-        validProgress.forEach(entry => {
-            const email = entry.user_email ? entry.user_email.toLowerCase() : "Inconnu";
-
-            if (!usersMap[email]) {
-                usersMap[email] = {
-                    totalStars: 0,
-                    totalAttempts: 0,
-                    days: {}
-                };
-            }
-
-            const dayNum = entry.day || "?";
-
-            if (!usersMap[email].days[dayNum]) {
-                usersMap[email].days[dayNum] = [];
-            }
-
-            usersMap[email].days[dayNum].push(entry);
-            usersMap[email].totalAttempts += (entry.attempts || 1);
-            if (entry.completed) {
-                usersMap[email].totalStars += 1;
-            }
-        });
-
         containerEl.innerHTML = "";
 
-        for (let email in usersMap) {
+        userEmails.forEach(email => {
             const user = usersMap[email];
+            let totalStars = 0;
+            let totalAttempts = 0;
+
+            Object.values(user.progressByQId).forEach(p => {
+                if (p.completed) totalStars += 1;
+                totalAttempts += (p.attempts || 0);
+            });
 
             let userCard = document.createElement('details');
             userCard.className = 'user-card';
 
             let daysSectionHtml = "";
-            const sortedDays = Object.keys(user.days).sort((a, b) => Number(a) - Number(b));
+            // Afficher tous les jours qui ont des questions (ou les jours où le joueur a participé)
+            const allDaysSet = new Set([
+                ...Object.keys(questionsByDay).map(Number),
+                ...Array.from(user.activeDays)
+            ]);
+            const sortedDays = Array.from(allDaysSet).sort((a, b) => a - b);
 
             sortedDays.forEach((day, index) => {
-                const dayEntries = user.days[day];
+                const dayQuestions = questionsByDay[day] || [];
+                if (dayQuestions.length === 0) return;
 
+                let dayCompletedCount = 0;
                 let questionsHtml = "";
-                dayEntries.forEach((qProg) => {
-                    const statusClass = qProg.completed ? 'q-success' : 'q-fail';
-                    const statusIcon = qProg.completed ? '★ Réussi' : '☆ Non réussi';
-                    const diffClass = `diff-${qProg.difficulty ? qProg.difficulty.toLowerCase() : 'easy'}`;
-                    const questionText = qProg.question_text || "Question";
+
+                dayQuestions.forEach((q, qIdx) => {
+                    const qId = String(q.id);
+                    const prog = user.progressByQId[qId];
+                    const diffLower = (q.difficulty || 'easy').toLowerCase();
+                    const diffClass = `diff-${diffLower}`;
+                    const questionText = q.question_text || q.question || `Question ${qIdx + 1}`;
+
+                    let statusClass = 'q-untried';
+                    let statusIcon = '— Non tentée';
+                    let attemptsLabel = '0 essai';
+
+                    if (prog) {
+                        if (prog.completed) {
+                            dayCompletedCount += 1;
+                            statusClass = 'q-success';
+                            statusIcon = '★ Réussi';
+                        } else {
+                            statusClass = 'q-fail';
+                            statusIcon = '☆ Non réussi';
+                        }
+                        attemptsLabel = `${prog.attempts || 1} essai(s)`;
+                    }
 
                     questionsHtml += `
                         <div class="q-box ${statusClass}">
-                            <div class="q-title" title="${questionText}">${questionText}</div>
-                            <span class="diff-tag ${diffClass}">${qProg.difficulty || ''}</span>
+                            <div class="q-title" title="${questionText}">Q${qIdx + 1}. ${questionText}</div>
+                            <span class="diff-tag ${diffClass}">${q.difficulty || ''}</span>
                             <div>${statusIcon}</div>
-                            <div style="font-size:0.75rem; opacity:0.85; margin-top:2px;">${qProg.attempts || 1} essai(s)</div>
+                            <div style="font-size:0.75rem; opacity:0.85; margin-top:2px;">${attemptsLabel}</div>
                         </div>
                     `;
                 });
@@ -314,7 +329,7 @@
                 daysSectionHtml += `
                     <details class="day-group" ${dayOpenAttr}>
                         <summary class="day-title">
-                            <span>📆 Jour ${day}</span>
+                            <span>📆 Jour ${day} (${dayCompletedCount}/${dayQuestions.length} réussies)</span>
                             <span class="toggle-icon">▼</span>
                         </summary>
                         <div class="questions-grid">
@@ -328,8 +343,8 @@
                 <summary class="user-header">
                     <div class="user-email">✉️ ${email}</div>
                     <div class="user-stats">
-                        <span class="badge-stars">★ ${user.totalStars} Réussie(s)</span>
-                        <span class="badge-attempts">🎯 ${user.totalAttempts} Essai(s)</span>
+                        <span class="badge-stars">★ ${totalStars} Réussie(s)</span>
+                        <span class="badge-attempts">🎯 ${totalAttempts} Essai(s)</span>
                         <span class="toggle-icon">▼</span>
                     </div>
                 </summary>
@@ -339,7 +354,7 @@
             `;
 
             containerEl.appendChild(userCard);
-        }
+        });
     }
 
     window.addEventListener('DOMContentLoaded', fetchProgressionData);
