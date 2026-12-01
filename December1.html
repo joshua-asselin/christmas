@@ -461,7 +461,7 @@
 
         if (!supabaseClient || !currentUserEmail) return;
 
-        // Vérifier d'abord si une ligne existe déjà dans user_progress (évite l'échec d'upsert si la contrainte unique manque)
+        // Vérifier d'abord si une ligne existe déjà dans user_progress
         const { data: existingRows, error: selectErr } = await supabaseClient
             .from('user_progress')
             .select('id, attempts, completed')
@@ -469,9 +469,14 @@
             .eq('day', CURRENT_DAY)
             .eq('question_id', q.id);
 
-        if (!selectErr && existingRows && existingRows.length > 0) {
+        if (selectErr) {
+            console.error("Erreur lecture user_progress:", selectErr);
+            return;
+        }
+
+        if (existingRows && existingRows.length > 0) {
             const row = existingRows[0];
-            await supabaseClient
+            const { error: updateErr } = await supabaseClient
                 .from('user_progress')
                 .update({
                     difficulty: q.difficulty,
@@ -480,8 +485,13 @@
                     updated_at: new Date().toISOString()
                 })
                 .eq('id', row.id);
+
+            if (updateErr) {
+                console.error("Erreur mise à jour user_progress:", updateErr);
+                alert("Erreur de sauvegarde dans Supabase : " + updateErr.message);
+            }
         } else {
-            await supabaseClient
+            const { error: insertErr } = await supabaseClient
                 .from('user_progress')
                 .insert({
                     user_email: currentUserEmail,
@@ -492,6 +502,11 @@
                     completed: completed,
                     updated_at: new Date().toISOString()
                 });
+
+            if (insertErr) {
+                console.error("Erreur insertion user_progress:", insertErr);
+                alert("Erreur de sauvegarde dans Supabase : " + insertErr.message);
+            }
         }
     }
 
@@ -681,7 +696,7 @@
             .select('*')
             .eq('day', CURRENT_DAY)
             .eq('difficulty', diff)
-            .order('id', { ascending: true });
+            .order('created_at', { ascending: true });
 
         userProgressMap = await fetchUserProgress();
 
@@ -696,6 +711,7 @@
         data.forEach((q, qIndex) => {
             const qBox = document.createElement('div');
             qBox.className = 'question-card';
+            qBox.id = `q-card-${q.id}`;
             
             const prog = userProgressMap[String(q.id)];
             const isCompleted = Boolean(prog && prog.completed);
@@ -725,7 +741,7 @@
 
             qBox.innerHTML = `
                 <div class="question-card-top">
-                    <span class="question-tag">QUESTION ${qIndex + 1} • ${statusBadge}</span>
+                    <span class="question-tag" id="q-tag-${q.id}">QUESTION ${qIndex + 1} • ${statusBadge}</span>
                     ${deleteBtnHTML}
                 </div>
                 <div class="question-text">${q.question_text}</div>
@@ -784,9 +800,12 @@
         await persistQuestionProgress(q, newAttempts, newlyCompleted);
 
         if (isCorrect) {
+            const tagEl = document.getElementById(`q-tag-${q.id}`);
+            if (tagEl) {
+                tagEl.innerHTML = `QUESTION ${qIndex + 1} • <span style="color:#2ecc71; font-weight:800;">★ Réussie</span>`;
+            }
             triggerBravoAnimation(q.difficulty);
             await updateDiffCardsInfo();
-            await loadQuestionsForDiff(currentDiff);
         } else {
             alert(`Oups ! Mauvaise réponse. Tentative #${newAttempts}. Réessaie encore !`);
         }
