@@ -189,7 +189,7 @@
             return;
         }
 
-        // 1. Récupération de toutes les questions existantes
+        // 1. Récupération de toutes les questions existantes (triées par ordre de création)
         const { data: questionsData, error: questionsError } = await supabaseClient
             .from('advent_questions')
             .select('*')
@@ -204,7 +204,8 @@
         // 2. Récupération des données de progression
         const { data: progressData, error: progressError } = await supabaseClient
             .from('user_progress')
-            .select('*');
+            .select('*')
+            .order('updated_at', { ascending: true });
 
         if (progressError) {
             console.error(progressError);
@@ -225,42 +226,47 @@
             questionsByDay[d].push(q);
         });
 
-        // Trier les questions de chaque jour par difficulté (Easy -> Medium -> Hard) puis par ordre de création/ID
+        // Trier les questions de chaque jour par difficulté (Easy -> Medium -> Hard) puis par date de création / UUID
         Object.keys(questionsByDay).forEach(d => {
             questionsByDay[d].sort((a, b) => {
                 const diffA = DIFF_ORDER[(a.difficulty || '').toLowerCase()] || 99;
                 const diffB = DIFF_ORDER[(b.difficulty || '').toLowerCase()] || 99;
                 if (diffA !== diffB) return diffA - diffB;
+                if (a.created_at && b.created_at && a.created_at !== b.created_at) {
+                    return new Date(a.created_at) - new Date(b.created_at);
+                }
                 return String(a.id).localeCompare(String(b.id));
             });
         });
 
-        // 3. Regrouper la progression par utilisateur et par question_id (avec secours jour+difficulté si question_id absent)
+        // 3. Regrouper la progression par utilisateur et par question_id (UUID)
         const usersMap = {};
 
         (progressData || []).forEach(entry => {
             const email = (entry.user_email || entry.email || "inconnu").trim().toLowerCase();
+            if (!usersMap[email]) {
+                usersMap[email] = {
+                    progressByQId: {},
+                    activeDays: new Set()
+                };
+            }
+
             let qId = entry.question_id ? String(entry.question_id) : null;
 
-            // Si question_id est absent dans une ancienne ligne, rattacher aux questions correspondantes du jour+difficulté
+            // Secours pour les anciennes lignes sans question_id : attribuer à la première question non encore affectée de cette difficulté
             if (!qId || !questionsById[qId]) {
                 const dayNum = Number(entry.day);
                 const diffLower = (entry.difficulty || '').toLowerCase();
                 const fallbackMatches = (questionsByDay[dayNum] || []).filter(
                     q => (q.difficulty || '').toLowerCase() === diffLower
                 );
-                if (fallbackMatches.length > 0) {
-                    qId = String(fallbackMatches[0].id);
+                const unassigned = fallbackMatches.find(q => !usersMap[email].progressByQId[String(q.id)]);
+                const targetQ = unassigned || fallbackMatches[0];
+                if (targetQ) {
+                    qId = String(targetQ.id);
                 } else {
                     return;
                 }
-            }
-
-            if (!usersMap[email]) {
-                usersMap[email] = {
-                    progressByQId: {},
-                    activeDays: new Set()
-                };
             }
 
             const dayNum = Number(questionsById[qId].day || entry.day);
