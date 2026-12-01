@@ -247,11 +247,24 @@
 
         .bravo-sub { font-size: 1.5rem; font-weight: 700; color: #ffd700; margin-bottom: 25px; }
 
+        /* --- ADAPTATION IPHONE / MOBILE --- */
         @media (max-width: 768px) {
-            .diff-card-grid, .answers-grid { grid-template-columns: 1fr; }
-            .page-title { font-size: 1.6rem; }
-            .bravo-text { font-size: 3.5rem; }
-            .page-header { grid-template-columns: auto 1fr auto; gap: 10px; }
+            .page-header {
+                display: flex !important;
+                flex-direction: column !important;
+                gap: 10px !important;
+                padding: 14px !important;
+            }
+            .page-title { font-size: 1.7rem !important; }
+            .main-tagline { font-size: 1.3rem !important; }
+            .diff-card-grid, .answers-grid {
+                grid-template-columns: 1fr !important;
+                gap: 12px !important;
+            }
+            .question-card { padding: 20px 16px !important; }
+            .question-text { font-size: 1.15rem !important; }
+            .bravo-text { font-size: 3.2rem !important; }
+            .bravo-sub { font-size: 1.1rem !important; }
         }
     </style>
 </head>
@@ -310,8 +323,8 @@
             </div>
 
             <div class="form-group" id="text-answer-container" style="display:none;">
-                <label>Réponse exacte attendue</label>
-                <input type="text" class="form-control" id="q-text-correct" placeholder="Entrez la réponse exacte">
+                <label>Réponse exacte attendue (sépare plusieurs réponses valides par , ou /)</label>
+                <input type="text" class="form-control" id="q-text-correct" placeholder="Ex: Saint-Nicolas / Saint Nicolas, Nicolas">
             </div>
 
             <button type="submit" class="btn-header" style="width: 100%; margin-top: 15px; padding: 14px; background: #2ecc71; color:#fff !important; border:none;">💾 SAUVEGARDER LA QUESTION</button>
@@ -388,6 +401,100 @@
     const DEFAULT_COLORS = ['#3498db', '#e74c3c', '#f1c40f', '#2ecc71', '#9b59b6', '#e67e22', '#1abc9c', '#e84393', '#d35400', '#00bec4'];
     const OPTION_ICONS = ['▲', '◆', '●', '■', '★', '⬟', '✦', '⬢', '▼', '►'];
 
+    function normalizeText(str) {
+        return String(str || "")
+            .trim()
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/\s+/g, " ");
+    }
+
+    function getLocalProgressKey() {
+        return `noel_q_progress_${currentUserEmail}_day_${CURRENT_DAY}`;
+    }
+
+    function getLocalProgress() {
+        try {
+            return JSON.parse(localStorage.getItem(getLocalProgressKey()) || "{}");
+        } catch (e) {
+            return {};
+        }
+    }
+
+    function setLocalProgress(qId, progObj) {
+        const all = getLocalProgress();
+        all[String(qId)] = progObj;
+        localStorage.setItem(getLocalProgressKey(), JSON.stringify(all));
+    }
+
+    async function fetchUserProgress() {
+        const merged = { ...getLocalProgress() };
+
+        if (supabaseClient && currentUserEmail) {
+            const { data, error } = await supabaseClient
+                .from('user_progress')
+                .select('*')
+                .eq('user_email', currentUserEmail)
+                .eq('day', CURRENT_DAY);
+
+            if (!error && data) {
+                data.forEach(p => {
+                    const key = String(p.question_id);
+                    const localItem = merged[key] || { attempts: 0, completed: false };
+                    merged[key] = {
+                        attempts: Math.max(localItem.attempts || 0, p.attempts || 0),
+                        completed: Boolean(localItem.completed || p.completed)
+                    };
+                    setLocalProgress(key, merged[key]);
+                });
+            }
+        }
+        return merged;
+    }
+
+    async function persistQuestionProgress(q, attempts, completed) {
+        const key = String(q.id);
+        const progObj = { attempts, completed };
+        setLocalProgress(key, progObj);
+        userProgressMap[key] = progObj;
+
+        if (!supabaseClient || !currentUserEmail) return;
+
+        // Vérifier d'abord si une ligne existe déjà dans user_progress (évite l'échec d'upsert si la contrainte unique manque)
+        const { data: existingRows, error: selectErr } = await supabaseClient
+            .from('user_progress')
+            .select('id, attempts, completed')
+            .eq('user_email', currentUserEmail)
+            .eq('day', CURRENT_DAY)
+            .eq('question_id', q.id);
+
+        if (!selectErr && existingRows && existingRows.length > 0) {
+            const row = existingRows[0];
+            await supabaseClient
+                .from('user_progress')
+                .update({
+                    difficulty: q.difficulty,
+                    attempts: Math.max(row.attempts || 0, attempts),
+                    completed: Boolean(row.completed || completed),
+                    updated_at: new Date().toISOString()
+                })
+                .eq('id', row.id);
+        } else {
+            await supabaseClient
+                .from('user_progress')
+                .insert({
+                    user_email: currentUserEmail,
+                    day: CURRENT_DAY,
+                    difficulty: q.difficulty,
+                    question_id: q.id,
+                    attempts: attempts,
+                    completed: completed,
+                    updated_at: new Date().toISOString()
+                });
+        }
+    }
+
     async function initPage() {
         document.getElementById('day-header-title').innerText = `JOUR ${CURRENT_DAY}`;
 
@@ -395,6 +502,7 @@
             const { data: { session } } = await supabaseClient.auth.getSession();
             if (session && session.user) {
                 currentUserEmail = session.user.email.toLowerCase();
+                localStorage.setItem('last_active_email', currentUserEmail);
             } else {
                 currentUserEmail = localStorage.getItem('last_active_email') || "guest@local";
             }
@@ -403,7 +511,10 @@
                 isAdmin = true;
                 document.getElementById('admin-toggle-btn').style.display = 'inline-flex';
             }
+        } else {
+            currentUserEmail = localStorage.getItem('last_active_email') || "guest@local";
         }
+
         renderOptionBuilder();
         await updateDiffCardsInfo();
     }
@@ -416,15 +527,7 @@
             .select('id, difficulty')
             .eq('day', CURRENT_DAY);
 
-        const { data: progress } = await supabaseClient
-            .from('user_progress')
-            .select('question_id, completed')
-            .eq('user_email', currentUserEmail)
-            .eq('day', CURRENT_DAY);
-
-        const completedSet = new Set(
-            (progress || []).filter(p => p.completed).map(p => p.question_id)
-        );
+        const progressMap = await fetchUserProgress();
 
         ['easy', 'medium', 'hard'].forEach(diff => {
             const diffQuestions = (questions || []).filter(q => q.difficulty === diff);
@@ -434,7 +537,8 @@
 
             let starsHTML = '';
             diffQuestions.forEach(q => {
-                if (completedSet.has(q.id)) {
+                const prog = progressMap[String(q.id)];
+                if (prog && prog.completed) {
                     starsHTML += '★';
                 } else {
                     starsHTML += '☆';
@@ -510,7 +614,11 @@
                 return;
             }
         } else {
-            correctAnswers.push(document.getElementById('q-text-correct').value.trim());
+            const rawCorrect = document.getElementById('q-text-correct').value.trim();
+            correctAnswers = rawCorrect
+                .split(/[,/]/)
+                .map(s => s.trim())
+                .filter(s => s.length > 0);
         }
 
         const { error } = await supabaseClient
@@ -575,19 +683,7 @@
             .eq('difficulty', diff)
             .order('id', { ascending: true });
 
-        const { data: userProg } = await supabaseClient
-            .from('user_progress')
-            .select('*')
-            .eq('user_email', currentUserEmail)
-            .eq('day', CURRENT_DAY)
-            .eq('difficulty', diff);
-
-        userProgressMap = {};
-        if (userProg) {
-            userProg.forEach(p => {
-                userProgressMap[p.question_id] = p;
-            });
-        }
+        userProgressMap = await fetchUserProgress();
 
         if (error || !data || data.length === 0) {
             listCont.innerHTML = `<p style="text-align:center; color:#fff; margin-top:20px;">Aucune question disponible en niveau ${diff.toUpperCase()} pour aujourd'hui.</p>`;
@@ -601,8 +697,8 @@
             const qBox = document.createElement('div');
             qBox.className = 'question-card';
             
-            const prog = userProgressMap[q.id];
-            const isCompleted = prog && prog.completed;
+            const prog = userProgressMap[String(q.id)];
+            const isCompleted = Boolean(prog && prog.completed);
 
             let answerHTML = '';
 
@@ -658,42 +754,39 @@
         if (q.question_type === 'single_choice' || q.question_type === 'multiple_choice') {
             const qCard = document.querySelectorAll('.question-card')[qIndex];
             const selectedBtns = qCard.querySelectorAll('.btn-option.selected');
-            const userAns = Array.from(selectedBtns).map(b => b.querySelector('span:nth-child(2)').innerText.trim());
+            const userAns = Array.from(selectedBtns).map(b => normalizeText(b.querySelector('span:nth-child(2)').innerText));
+            const expectedAns = (q.correct_answers || []).map(a => normalizeText(a));
 
-            if (userAns.length === q.correct_answers.length && userAns.every(val => q.correct_answers.includes(val))) {
+            if (userAns.length === expectedAns.length && userAns.every(val => expectedAns.includes(val))) {
                 isCorrect = true;
             }
         } else {
-            const inputVal = document.getElementById(`answer-input-${qIndex}`).value.trim().toLowerCase();
-            if (q.correct_answers.some(ans => ans.toLowerCase() === inputVal)) {
+            const inputVal = normalizeText(document.getElementById(`answer-input-${qIndex}`).value);
+            const acceptedAnswers = [];
+            (q.correct_answers || []).forEach(ans => {
+                String(ans).split(/[,/]/).forEach(part => {
+                    const cleaned = normalizeText(part);
+                    if (cleaned) acceptedAnswers.push(cleaned);
+                });
+            });
+
+            if (inputVal && acceptedAnswers.includes(inputVal)) {
                 isCorrect = true;
             }
         }
 
-        const currentProg = userProgressMap[q.id] || { attempts: 0, completed: false };
+        const qKey = String(q.id);
+        const currentProg = userProgressMap[qKey] || { attempts: 0, completed: false };
         
-        // Bloquer l'incrémentation du nombre d'essais si la question est déjà réussie
         const newAttempts = currentProg.completed ? currentProg.attempts : currentProg.attempts + 1;
-        const newlyCompleted = currentProg.completed || isCorrect;
+        const newlyCompleted = Boolean(currentProg.completed || isCorrect);
 
-        if (supabaseClient) {
-            await supabaseClient.from('user_progress').upsert({
-                user_email: currentUserEmail,
-                day: CURRENT_DAY,
-                difficulty: q.difficulty,
-                question_id: q.id,
-                attempts: newAttempts,
-                completed: newlyCompleted,
-                updated_at: new Date().toISOString()
-            }, { onConflict: 'user_email,day,difficulty,question_id' });
-        }
-
-        userProgressMap[q.id] = { attempts: newAttempts, completed: newlyCompleted };
+        await persistQuestionProgress(q, newAttempts, newlyCompleted);
 
         if (isCorrect) {
             triggerBravoAnimation(q.difficulty);
             await updateDiffCardsInfo();
-            loadQuestionsForDiff(currentDiff);
+            await loadQuestionsForDiff(currentDiff);
         } else {
             alert(`Oups ! Mauvaise réponse. Tentative #${newAttempts}. Réessaie encore !`);
         }
