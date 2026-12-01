@@ -41,10 +41,15 @@
             text-shadow: 1px 1px 0px rgba(0,0,0,0.1);
         }
 
+        .top-actions {
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 10px; margin-bottom: 20px;
+        }
+
         .btn-back {
             display: inline-block; background: linear-gradient(135deg, #d4a017, #aa7c11);
             color: #200407; border: none; padding: 10px 20px; border-radius: 20px;
-            font-weight: 600; cursor: pointer; text-decoration: none; margin-bottom: 20px;
+            font-weight: 600; cursor: pointer; text-decoration: none;
             box-shadow: 0 4px 10px rgba(0,0,0,0.2); transition: all 0.2s ease;
         }
         .btn-back:hover { transform: translateY(-2px); }
@@ -68,7 +73,7 @@
             display: flex; justify-content: space-between; align-items: center;
             padding: 16px 20px; cursor: pointer; user-select: none;
             background: #fff; transition: background 0.2s;
-            list-style: none;
+            list-style: none; flex-wrap: wrap; gap: 8px;
         }
         summary.user-header::-webkit-details-marker { display: none; }
         summary.user-header:hover { background: #fffdf5; }
@@ -149,7 +154,10 @@
 
 <div class="overlay">
     <div class="container">
-        <button class="btn-back" onclick="window.location.href='calendrier.html'">⬅️ Retour au Calendrier</button>
+        <div class="top-actions">
+            <button class="btn-back" onclick="window.location.href='calendrier.html'">⬅️ Retour au Calendrier</button>
+            <button class="btn-back" onclick="fetchProgressionData()">🔄 Actualiser</button>
+        </div>
         <h1>📊 Progression des Joueurs</h1>
 
         <div id="loading-state" class="loading">Chargement des progressions depuis Supabase...</div>
@@ -165,9 +173,16 @@
 
     const DIFF_ORDER = { easy: 1, medium: 2, hard: 3 };
 
+    function isCompletedValue(val) {
+        return val === true || val === 'true' || val === 1 || val === '1';
+    }
+
     async function fetchProgressionData() {
         const loadingEl = document.getElementById('loading-state');
         const containerEl = document.getElementById('users-container');
+        loadingEl.style.display = 'block';
+        loadingEl.innerText = "Chargement des progressions depuis Supabase...";
+        containerEl.innerHTML = "";
 
         if (!supabaseClient) {
             loadingEl.innerText = "Erreur de connexion à Supabase.";
@@ -178,7 +193,7 @@
         const { data: questionsData, error: questionsError } = await supabaseClient
             .from('advent_questions')
             .select('*')
-            .order('id', { ascending: true });
+            .order('created_at', { ascending: true });
 
         if (questionsError) {
             console.error(questionsError);
@@ -189,8 +204,7 @@
         // 2. Récupération des données de progression
         const { data: progressData, error: progressError } = await supabaseClient
             .from('user_progress')
-            .select('*')
-            .order('day', { ascending: true });
+            .select('*');
 
         if (progressError) {
             console.error(progressError);
@@ -211,25 +225,36 @@
             questionsByDay[d].push(q);
         });
 
-        // Trier les questions de chaque jour par difficulté (Easy -> Medium -> Hard) puis par ID
+        // Trier les questions de chaque jour par difficulté (Easy -> Medium -> Hard) puis par ordre de création/ID
         Object.keys(questionsByDay).forEach(d => {
             questionsByDay[d].sort((a, b) => {
                 const diffA = DIFF_ORDER[(a.difficulty || '').toLowerCase()] || 99;
                 const diffB = DIFF_ORDER[(b.difficulty || '').toLowerCase()] || 99;
                 if (diffA !== diffB) return diffA - diffB;
-                return Number(a.id) - Number(b.id);
+                return String(a.id).localeCompare(String(b.id));
             });
         });
 
-        // 3. Regrouper la progression par utilisateur et par question_id unique
+        // 3. Regrouper la progression par utilisateur et par question_id (avec secours jour+difficulté si question_id absent)
         const usersMap = {};
 
         (progressData || []).forEach(entry => {
-            const email = entry.user_email ? entry.user_email.toLowerCase() : "inconnu";
-            const qId = entry.question_id ? String(entry.question_id) : null;
+            const email = (entry.user_email || entry.email || "inconnu").trim().toLowerCase();
+            let qId = entry.question_id ? String(entry.question_id) : null;
 
-            // Ignorer les entrées dont la question a été supprimée
-            if (!qId || !questionsById[qId]) return;
+            // Si question_id est absent dans une ancienne ligne, rattacher aux questions correspondantes du jour+difficulté
+            if (!qId || !questionsById[qId]) {
+                const dayNum = Number(entry.day);
+                const diffLower = (entry.difficulty || '').toLowerCase();
+                const fallbackMatches = (questionsByDay[dayNum] || []).filter(
+                    q => (q.difficulty || '').toLowerCase() === diffLower
+                );
+                if (fallbackMatches.length > 0) {
+                    qId = String(fallbackMatches[0].id);
+                } else {
+                    return;
+                }
+            }
 
             if (!usersMap[email]) {
                 usersMap[email] = {
@@ -241,26 +266,24 @@
             const dayNum = Number(questionsById[qId].day || entry.day);
             usersMap[email].activeDays.add(dayNum);
 
+            const completed = isCompletedValue(entry.completed);
+            const attempts = Number(entry.attempts) || 1;
+
             const existing = usersMap[email].progressByQId[qId];
             if (!existing) {
-                usersMap[email].progressByQId[qId] = {
-                    completed: Boolean(entry.completed),
-                    attempts: entry.attempts || 1
-                };
+                usersMap[email].progressByQId[qId] = { completed, attempts };
             } else {
-                existing.completed = Boolean(existing.completed || entry.completed);
-                existing.attempts = Math.max(existing.attempts || 1, entry.attempts || 1);
+                existing.completed = Boolean(existing.completed || completed);
+                existing.attempts = Math.max(existing.attempts || 1, attempts);
             }
         });
 
         const userEmails = Object.keys(usersMap);
 
         if (userEmails.length === 0) {
-            containerEl.innerHTML = '<div class="empty-state">Aucune tentative ou progression enregistrée pour le moment.</div>';
+            containerEl.innerHTML = '<div class="empty-state">Aucune tentative ou progression enregistrée dans Supabase pour le moment.</div>';
             return;
         }
-
-        containerEl.innerHTML = "";
 
         userEmails.forEach(email => {
             const user = usersMap[email];
@@ -274,9 +297,9 @@
 
             let userCard = document.createElement('details');
             userCard.className = 'user-card';
+            userCard.open = true;
 
             let daysSectionHtml = "";
-            // Afficher tous les jours qui ont des questions (ou les jours où le joueur a participé)
             const allDaysSet = new Set([
                 ...Object.keys(questionsByDay).map(Number),
                 ...Array.from(user.activeDays)
