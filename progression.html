@@ -118,7 +118,24 @@
 
         .badge-stars { background: #fff3cd; color: #856404; padding: 4px 10px; border-radius: 12px; border: 1px solid #ffeeba; }
         .badge-attempts { background: #e2e3e5; color: #383d41; padding: 4px 10px; border-radius: 12px; }
-        .badge-time { background: #e8f4fd; color: #0c5460; padding: 4px 10px; border-radius: 12px; border: 1px solid #bee5eb; font-weight: 600; }
+
+        /* Badges d'heure en vert (fait aujourd'hui) et en rouge (pas fait aujourd'hui) */
+        .badge-time-today {
+            background: #d4edda;
+            color: #155724;
+            border: 1.5px solid #28a745;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-weight: 700;
+        }
+        .badge-time-other {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1.5px solid #dc3545;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-weight: 700;
+        }
         
         .toggle-icon { font-size: 0.9rem; color: #888; transition: transform 0.2s; }
         details[open] > summary .toggle-icon { transform: rotate(180deg); }
@@ -146,12 +163,9 @@
         .day-time-tag {
             font-family: 'Poppins', sans-serif;
             font-size: 0.78rem;
-            font-weight: 600;
-            color: #0c5460;
-            background: #e8f4fd;
+            font-weight: 700;
             padding: 2px 8px;
             border-radius: 8px;
-            border: 1px solid #bee5eb;
         }
 
         .questions-grid {
@@ -182,12 +196,10 @@
 
         .q-time {
             font-size: 0.72rem;
-            font-weight: 600;
-            margin-top: 4px;
-            padding: 2px 6px;
+            font-weight: 700;
+            margin-top: 5px;
+            padding: 2px 7px;
             border-radius: 6px;
-            background: rgba(255, 255, 255, 0.65);
-            color: #1a3c40;
         }
 
         .q-success { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
@@ -246,11 +258,24 @@
         return val === true || val === 'true' || val === 1 || val === '1';
     }
 
-    // Formate l'heure et la date locale (ex: "Aujourd'hui à 16h42" ou "7 déc. à 16h42")
-    function formatDateTime(isoString, compact = false) {
-        if (!isoString) return "";
+    // Retourne le texte d'heure/date et la classe couleur (vert si fait aujourd'hui, rouge sinon)
+    function getTimeInfo(isoString, compact = false) {
+        if (!isoString) {
+            return {
+                text: "Pas fait aujourd'hui",
+                isToday: false,
+                badgeClass: 'badge-time-other'
+            };
+        }
+
         const date = new Date(isoString);
-        if (isNaN(date.getTime())) return "";
+        if (isNaN(date.getTime())) {
+            return {
+                text: "Pas fait aujourd'hui",
+                isToday: false,
+                badgeClass: 'badge-time-other'
+            };
+        }
 
         const now = new Date();
         const isToday = date.getDate() === now.getDate() &&
@@ -268,14 +293,27 @@
         const timeStr = `${hours}h${minutes}`;
 
         if (isToday) {
-            return compact ? `Aujourd'hui ${timeStr}` : `Aujourd'hui à ${timeStr}`;
+            return {
+                text: compact ? `Aujourd'hui ${timeStr}` : `Aujourd'hui à ${timeStr}`,
+                isToday: true,
+                badgeClass: 'badge-time-today'
+            };
         }
+
         if (isYesterday) {
-            return compact ? `Hier ${timeStr}` : `Hier à ${timeStr}`;
+            return {
+                text: compact ? `Hier ${timeStr}` : `Hier à ${timeStr}`,
+                isToday: false,
+                badgeClass: 'badge-time-other'
+            };
         }
 
         const dayMonth = date.toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' });
-        return compact ? `${dayMonth}, ${timeStr}` : `${dayMonth} à ${timeStr}`;
+        return {
+            text: compact ? `${dayMonth}, ${timeStr}` : `${dayMonth} à ${timeStr}`,
+            isToday: false,
+            badgeClass: 'badge-time-other'
+        };
     }
 
     async function fetchProgressionData() {
@@ -470,7 +508,7 @@
                     let statusClass = 'q-untried';
                     let statusIcon = '— Non tentée';
                     let attemptsLabel = '0 essai';
-                    let timeHtml = '';
+                    let timeHtml = `<div class="q-time badge-time-other">🕒 Non fait</div>`;
 
                     if (prog) {
                         if (prog.completed) {
@@ -487,10 +525,8 @@
                             if (!dayLatestTimestamp || new Date(prog.timestamp) > new Date(dayLatestTimestamp)) {
                                 dayLatestTimestamp = prog.timestamp;
                             }
-                            const formattedQTime = formatDateTime(prog.timestamp, true);
-                            if (formattedQTime) {
-                                timeHtml = `<div class="q-time">🕒 ${formattedQTime}</div>`;
-                            }
+                            const qTimeInfo = getTimeInfo(prog.timestamp, true);
+                            timeHtml = `<div class="q-time ${qTimeInfo.badgeClass}">🕒 ${qTimeInfo.text}</div>`;
                         }
                     }
 
@@ -507,8 +543,8 @@
 
                 const isLastDay = index === sortedDays.length - 1;
                 const dayOpenAttr = isLastDay ? 'open' : '';
-                const formattedDayTime = dayLatestTimestamp ? formatDateTime(dayLatestTimestamp, false) : '';
-                const dayTimeBadge = formattedDayTime ? `<span class="day-time-tag">🕒 ${formattedDayTime}</span>` : '';
+                const dayTimeInfo = getTimeInfo(dayLatestTimestamp, false);
+                const dayTimeBadge = `<span class="day-time-tag ${dayTimeInfo.badgeClass}">🕒 ${dayTimeInfo.text}</span>`;
 
                 daysSectionHtml += `
                     <details class="day-group" ${dayOpenAttr}>
@@ -526,8 +562,8 @@
                 `;
             });
 
-            const userLastTimeFormatted = formatDateTime(user.lastTimestamp, false);
-            const userTimeBadgeHtml = userLastTimeFormatted ? `<span class="badge-time">🕒 ${userLastTimeFormatted}</span>` : '';
+            const userTimeInfo = getTimeInfo(user.lastTimestamp, false);
+            const userTimeBadgeHtml = `<span class="${userTimeInfo.badgeClass}">🕒 ${userTimeInfo.text}</span>`;
 
             userCard.innerHTML = `
                 <summary class="user-header">
