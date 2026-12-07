@@ -113,11 +113,12 @@
         .user-email { font-weight: 600; font-size: 1.05rem; color: #2c3e50; word-break: break-all; }
 
         .user-stats {
-            display: flex; gap: 10px; font-weight: 600; font-size: 0.85rem; align-items: center;
+            display: flex; gap: 8px; font-weight: 600; font-size: 0.85rem; align-items: center; flex-wrap: wrap;
         }
 
         .badge-stars { background: #fff3cd; color: #856404; padding: 4px 10px; border-radius: 12px; border: 1px solid #ffeeba; }
         .badge-attempts { background: #e2e3e5; color: #383d41; padding: 4px 10px; border-radius: 12px; }
+        .badge-time { background: #e8f4fd; color: #0c5460; padding: 4px 10px; border-radius: 12px; border: 1px solid #bee5eb; font-weight: 600; }
         
         .toggle-icon { font-size: 0.9rem; color: #888; transition: transform 0.2s; }
         details[open] > summary .toggle-icon { transform: rotate(180deg); }
@@ -137,10 +138,21 @@
             font-family: 'Cinzel', serif; font-weight: 800; font-size: 0.9rem; color: #800c19;
             padding: 10px 14px; cursor: pointer; user-select: none;
             display: flex; justify-content: space-between; align-items: center;
-            list-style: none;
+            list-style: none; flex-wrap: wrap; gap: 8px;
         }
         summary.day-title::-webkit-details-marker { display: none; }
         summary.day-title:hover { background: #f3ede0; }
+
+        .day-time-tag {
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: #0c5460;
+            background: #e8f4fd;
+            padding: 2px 8px;
+            border-radius: 8px;
+            border: 1px solid #bee5eb;
+        }
 
         .questions-grid {
             display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px;
@@ -166,6 +178,16 @@
             text-overflow: ellipsis;
             word-break: break-word;
             max-height: 2.5em;
+        }
+
+        .q-time {
+            font-size: 0.72rem;
+            font-weight: 600;
+            margin-top: 4px;
+            padding: 2px 6px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.65);
+            color: #1a3c40;
         }
 
         .q-success { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
@@ -222,6 +244,38 @@
 
     function isCompletedValue(val) {
         return val === true || val === 'true' || val === 1 || val === '1';
+    }
+
+    // Formate l'heure et la date locale (ex: "Aujourd'hui à 16h42" ou "7 déc. à 16h42")
+    function formatDateTime(isoString, compact = false) {
+        if (!isoString) return "";
+        const date = new Date(isoString);
+        if (isNaN(date.getTime())) return "";
+
+        const now = new Date();
+        const isToday = date.getDate() === now.getDate() &&
+                        date.getMonth() === now.getMonth() &&
+                        date.getFullYear() === now.getFullYear();
+
+        const yesterday = new Date(now);
+        yesterday.setDate(now.getDate() - 1);
+        const isYesterday = date.getDate() === yesterday.getDate() &&
+                            date.getMonth() === yesterday.getMonth() &&
+                            date.getFullYear() === yesterday.getFullYear();
+
+        const hours = String(date.getHours()).padStart(2, '0');
+        const minutes = String(date.getMinutes()).padStart(2, '0');
+        const timeStr = `${hours}h${minutes}`;
+
+        if (isToday) {
+            return compact ? `Aujourd'hui ${timeStr}` : `Aujourd'hui à ${timeStr}`;
+        }
+        if (isYesterday) {
+            return compact ? `Hier ${timeStr}` : `Hier à ${timeStr}`;
+        }
+
+        const dayMonth = date.toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' });
+        return compact ? `${dayMonth}, ${timeStr}` : `${dayMonth} à ${timeStr}`;
     }
 
     async function fetchProgressionData() {
@@ -294,7 +348,8 @@
             if (!usersMap[email]) {
                 usersMap[email] = {
                     progressByQId: {},
-                    activeDays: new Set()
+                    activeDays: new Set(),
+                    lastTimestamp: null
                 };
             }
 
@@ -321,13 +376,23 @@
 
             const completed = isCompletedValue(entry.completed);
             const attempts = Number(entry.attempts) || 1;
+            const entryTimestamp = entry.updated_at || entry.created_at || null;
+
+            if (entryTimestamp) {
+                if (!usersMap[email].lastTimestamp || new Date(entryTimestamp) > new Date(usersMap[email].lastTimestamp)) {
+                    usersMap[email].lastTimestamp = entryTimestamp;
+                }
+            }
 
             const existing = usersMap[email].progressByQId[qId];
             if (!existing) {
-                usersMap[email].progressByQId[qId] = { completed, attempts };
+                usersMap[email].progressByQId[qId] = { completed, attempts, timestamp: entryTimestamp };
             } else {
                 existing.completed = Boolean(existing.completed || completed);
                 existing.attempts = Math.max(existing.attempts || 1, attempts);
+                if (entryTimestamp && (!existing.timestamp || new Date(entryTimestamp) > new Date(existing.timestamp))) {
+                    existing.timestamp = entryTimestamp;
+                }
             }
         });
 
@@ -350,7 +415,7 @@
                 totalAttempts += (p.attempts || 0);
             });
 
-            // Signature de l'activité actuelle du joueur (permet de réafficher le "!" s'il réussit de nouvelles questions)
+            // Signature de l'activité actuelle du joueur
             const currentSignature = `${totalStars}_${totalAttempts}`;
             const hasNewActivity = totalStars > 0 && seenMap[email] !== currentSignature;
 
@@ -368,9 +433,8 @@
 
             const userCard = document.createElement('details');
             userCard.className = 'user-card';
-            userCard.open = false; // Fermé par défaut à l'ouverture de la page
+            userCard.open = false;
 
-            // Faire disparaître le point d'exclamation rouge dès qu'on ouvre la carte du joueur
             userCard.addEventListener('toggle', () => {
                 if (userCard.open) {
                     markUserAsSeen(email, currentSignature);
@@ -393,6 +457,7 @@
                 if (dayQuestions.length === 0) return;
 
                 let dayCompletedCount = 0;
+                let dayLatestTimestamp = null;
                 let questionsHtml = "";
 
                 dayQuestions.forEach((q, qIdx) => {
@@ -405,6 +470,7 @@
                     let statusClass = 'q-untried';
                     let statusIcon = '— Non tentée';
                     let attemptsLabel = '0 essai';
+                    let timeHtml = '';
 
                     if (prog) {
                         if (prog.completed) {
@@ -416,6 +482,16 @@
                             statusIcon = '☆ Non réussi';
                         }
                         attemptsLabel = `${prog.attempts || 1} essai(s)`;
+
+                        if (prog.timestamp) {
+                            if (!dayLatestTimestamp || new Date(prog.timestamp) > new Date(dayLatestTimestamp)) {
+                                dayLatestTimestamp = prog.timestamp;
+                            }
+                            const formattedQTime = formatDateTime(prog.timestamp, true);
+                            if (formattedQTime) {
+                                timeHtml = `<div class="q-time">🕒 ${formattedQTime}</div>`;
+                            }
+                        }
                     }
 
                     questionsHtml += `
@@ -424,18 +500,24 @@
                             <span class="diff-tag ${diffClass}">${q.difficulty || ''}</span>
                             <div>${statusIcon}</div>
                             <div style="font-size:0.75rem; opacity:0.85; margin-top:2px;">${attemptsLabel}</div>
+                            ${timeHtml}
                         </div>
                     `;
                 });
 
                 const isLastDay = index === sortedDays.length - 1;
                 const dayOpenAttr = isLastDay ? 'open' : '';
+                const formattedDayTime = dayLatestTimestamp ? formatDateTime(dayLatestTimestamp, false) : '';
+                const dayTimeBadge = formattedDayTime ? `<span class="day-time-tag">🕒 ${formattedDayTime}</span>` : '';
 
                 daysSectionHtml += `
                     <details class="day-group" ${dayOpenAttr}>
                         <summary class="day-title">
                             <span>📆 Jour ${day} (${dayCompletedCount}/${dayQuestions.length} réussies)</span>
-                            <span class="toggle-icon">▼</span>
+                            <div style="display:flex; align-items:center; gap:8px;">
+                                ${dayTimeBadge}
+                                <span class="toggle-icon">▼</span>
+                            </div>
                         </summary>
                         <div class="questions-grid">
                             ${questionsHtml}
@@ -444,10 +526,14 @@
                 `;
             });
 
+            const userLastTimeFormatted = formatDateTime(user.lastTimestamp, false);
+            const userTimeBadgeHtml = userLastTimeFormatted ? `<span class="badge-time">🕒 ${userLastTimeFormatted}</span>` : '';
+
             userCard.innerHTML = `
                 <summary class="user-header">
                     <div class="user-email">✉️ ${email}</div>
                     <div class="user-stats">
+                        ${userTimeBadgeHtml}
                         <span class="badge-stars">★ ${totalStars} Réussie(s)</span>
                         <span class="badge-attempts">🎯 ${totalAttempts} Essai(s)</span>
                         <span class="toggle-icon">▼</span>
