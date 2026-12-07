@@ -8,7 +8,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Poppins:wght@300;400;600&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Poppins:wght@300;400;600;700&display=swap');
 
         body, html {
             margin: 0; padding: 0; min-height: 100vh; width: 100%;
@@ -56,9 +56,41 @@
 
         .loading { text-align: center; font-size: 1.1rem; color: #555; padding: 30px; }
 
+        .user-card-wrapper {
+            position: relative;
+            margin-bottom: 15px;
+        }
+
+        .notif-badge {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            width: 24px;
+            height: 24px;
+            background: #e74c3c;
+            color: #ffffff;
+            border: 2px solid #ffffff;
+            border-radius: 50%;
+            font-size: 0.85rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 3px 8px rgba(231, 76, 60, 0.55);
+            z-index: 10;
+            pointer-events: none;
+            animation: pulseBadge 1.8s infinite;
+        }
+
+        @keyframes pulseBadge {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.12); }
+            100% { transform: scale(1); }
+        }
+
         details.user-card {
             background: #fff; border: 1.5px solid #e8d098;
-            border-radius: 16px; margin-bottom: 15px;
+            border-radius: 16px;
             box-shadow: 0 4px 12px rgba(0,0,0,0.08);
             overflow: hidden;
             transition: all 0.3s ease;
@@ -172,6 +204,21 @@
     const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
     const DIFF_ORDER = { easy: 1, medium: 2, hard: 3 };
+    const SEEN_STORAGE_KEY = 'progression_seen_activity_v1';
+
+    function getSeenMap() {
+        try {
+            return JSON.parse(localStorage.getItem(SEEN_STORAGE_KEY) || '{}');
+        } catch (e) {
+            return {};
+        }
+    }
+
+    function markUserAsSeen(email, signature) {
+        const seen = getSeenMap();
+        seen[email] = signature;
+        localStorage.setItem(SEEN_STORAGE_KEY, JSON.stringify(seen));
+    }
 
     function isCompletedValue(val) {
         return val === true || val === 'true' || val === 1 || val === '1';
@@ -253,7 +300,7 @@
 
             let qId = entry.question_id ? String(entry.question_id) : null;
 
-            // Secours pour les anciennes lignes sans question_id : attribuer à la première question non encore affectée de cette difficulté
+            // Secours pour les anciennes lignes sans question_id
             if (!qId || !questionsById[qId]) {
                 const dayNum = Number(entry.day);
                 const diffLower = (entry.difficulty || '').toLowerCase();
@@ -291,6 +338,8 @@
             return;
         }
 
+        const seenMap = getSeenMap();
+
         userEmails.forEach(email => {
             const user = usersMap[email];
             let totalStars = 0;
@@ -301,9 +350,36 @@
                 totalAttempts += (p.attempts || 0);
             });
 
-            let userCard = document.createElement('details');
+            // Signature de l'activité actuelle du joueur (permet de réafficher le "!" s'il réussit de nouvelles questions)
+            const currentSignature = `${totalStars}_${totalAttempts}`;
+            const hasNewActivity = totalStars > 0 && seenMap[email] !== currentSignature;
+
+            const cardWrapper = document.createElement('div');
+            cardWrapper.className = 'user-card-wrapper';
+
+            let badgeEl = null;
+            if (hasNewActivity) {
+                badgeEl = document.createElement('span');
+                badgeEl.className = 'notif-badge';
+                badgeEl.title = 'Nouvelle progression à consulter';
+                badgeEl.innerText = '!';
+                cardWrapper.appendChild(badgeEl);
+            }
+
+            const userCard = document.createElement('details');
             userCard.className = 'user-card';
-            userCard.open = true;
+            userCard.open = false; // Fermé par défaut à l'ouverture de la page
+
+            // Faire disparaître le point d'exclamation rouge dès qu'on ouvre la carte du joueur
+            userCard.addEventListener('toggle', () => {
+                if (userCard.open) {
+                    markUserAsSeen(email, currentSignature);
+                    if (badgeEl) {
+                        badgeEl.remove();
+                        badgeEl = null;
+                    }
+                }
+            });
 
             let daysSectionHtml = "";
             const allDaysSet = new Set([
@@ -382,7 +458,8 @@
                 </div>
             `;
 
-            containerEl.appendChild(userCard);
+            cardWrapper.appendChild(userCard);
+            containerEl.appendChild(cardWrapper);
         });
     }
 
