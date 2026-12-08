@@ -179,6 +179,14 @@
         }
         .btn-question:hover { transform: translateY(-2px) scale(1.02); }
 
+        .btn-locked, .btn-coming-soon {
+            opacity: 0.65;
+            filter: grayscale(0.45);
+        }
+        .btn-locked:hover, .btn-coming-soon:hover {
+            transform: none;
+        }
+
         .btn-silver { border-color: #999; }
         .btn-green { border-color: #2d5a27; }
         .btn-gold { border-color: #d4a017; }
@@ -461,8 +469,8 @@
             
             <div id="view-main-menu" class="view-section active-view">
                 <h1>MENU PRINCIPAL</h1>
-                <button class="btn-question btn-silver" onclick="window.location.href='Question.html'">🎁 QUESTIONS</button>
-                <button class="btn-question btn-silver" onclick="window.location.href='Avantage.html'">✨ AVANTAGES</button>
+                <button id="btn-questions-menu" class="btn-question btn-silver btn-locked" onclick="handleQuestionsClick()">🔒 QUESTIONS</button>
+                <button class="btn-question btn-silver btn-coming-soon" onclick="alert('⏳ Coming Soon ! Cette section arrive très bientôt !')">⏳ COMING SOON</button>
                 <button class="btn-question btn-silver" onclick="window.location.href='calendrier.html'">📅 CALENDRIER DE L'AVENT</button>
                 <button id="btn-admin-menu" class="btn-question btn-gold" style="display:none;" onclick="showAdminUserList()">⚙️ ADMINISTRATEUR</button>
                 <button class="btn-question btn-gold" onclick="showUserLetter()">✉️ MA LETTRE DE NOËL</button>
@@ -485,6 +493,7 @@
             <div id="view-admin-list" class="view-section">
                 <h1 class="titre-or" style="font-size:1.8rem; margin-bottom:10px;">⚙️ ADMINISTRATEUR</h1>
                 
+                <button id="btn-admin-toggle-questions" class="btn-question btn-red" style="margin-bottom:8px; padding:8px;" onclick="toggleQuestionsLock()">🔓 DÉBLOQUER LES QUESTIONS</button>
                 <button class="btn-question btn-gold" style="border: 2px solid #ffd700; padding:8px;" onclick="triggerMegaConfettiTest()">🎉 TESTER MÉGA CONFETTIS</button>
                 <button class="btn-question btn-green" style="margin-bottom:8px; padding:8px;" onclick="addNewUserPrompt()">➕ ÉCRIRE À UN NOUVEL EMAIL</button>
                 <button class="btn-question btn-gold" style="margin-bottom:8px; padding:8px;" onclick="window.location.href='progression.html'">📊 SUIVRE LA PROGRESSION</button>
@@ -526,11 +535,102 @@
     let currentUserEmail = "";
     let isBypassUser = false;
     let activeEditingEmail = "";
+    let isQuestionsUnlocked = false;
 
     const SUPABASE_URL = 'https://frwxwmynjgzbjwwjxscp.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZyd3h3bXluamd6Ymp3d2p4c2NwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUxNDQ4OTUsImV4cCI6MjEwMDcyMDg5NX0.2Ps0PvrEu0xqyfN1UjAZ2qcPBEZ-ilMYjApi91omQCA';
 
     const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+    async function loadQuestionsLockState() {
+        isQuestionsUnlocked = localStorage.getItem('noel_questions_unlocked') === 'true';
+        updateQuestionsButtonsUI();
+
+        if (!supabaseClient) return;
+        const { data, error } = await supabaseClient
+            .from('unlocked_days')
+            .select('day')
+            .eq('user_email', 'system_questions_lock')
+            .eq('day', 1)
+            .maybeSingle();
+
+        if (!error) {
+            isQuestionsUnlocked = Boolean(data);
+            localStorage.setItem('noel_questions_unlocked', String(isQuestionsUnlocked));
+            updateQuestionsButtonsUI();
+        }
+    }
+
+    function updateQuestionsButtonsUI() {
+        const menuBtn = document.getElementById('btn-questions-menu');
+        const adminToggleBtn = document.getElementById('btn-admin-toggle-questions');
+
+        if (menuBtn) {
+            if (isQuestionsUnlocked) {
+                menuBtn.innerText = "🎁 QUESTIONS";
+                menuBtn.classList.remove('btn-locked');
+            } else {
+                menuBtn.innerText = "🔒 QUESTIONS";
+                menuBtn.classList.add('btn-locked');
+            }
+        }
+
+        if (adminToggleBtn) {
+            if (isQuestionsUnlocked) {
+                adminToggleBtn.innerText = "🔒 BLOQUER LES QUESTIONS";
+                adminToggleBtn.classList.remove('btn-red');
+                adminToggleBtn.classList.add('btn-green');
+            } else {
+                adminToggleBtn.innerText = "🔓 DÉBLOQUER LES QUESTIONS";
+                adminToggleBtn.classList.remove('btn-green');
+                adminToggleBtn.classList.add('btn-red');
+            }
+        }
+    }
+
+    function handleQuestionsClick() {
+        if (isQuestionsUnlocked) {
+            window.location.href = 'Question.html';
+        } else {
+            alert("🔒 La section Questions est actuellement bloquée par l'administrateur !");
+        }
+    }
+
+    async function toggleQuestionsLock() {
+        if (isBypassUser || !ADMIN_EMAILS.includes(currentUserEmail)) {
+            alert("⛔ Accès refusé : Seul l'administrateur principal peut débloquer les questions.");
+            return;
+        }
+
+        const nextState = !isQuestionsUnlocked;
+
+        if (supabaseClient) {
+            if (nextState) {
+                const { error } = await supabaseClient
+                    .from('unlocked_days')
+                    .upsert({ user_email: 'system_questions_lock', day: 1 }, { onConflict: 'user_email,day' });
+                if (error) {
+                    alert("Erreur Supabase : " + error.message);
+                    return;
+                }
+            } else {
+                const { error } = await supabaseClient
+                    .from('unlocked_days')
+                    .delete()
+                    .eq('user_email', 'system_questions_lock')
+                    .eq('day', 1);
+                if (error) {
+                    alert("Erreur Supabase : " + error.message);
+                    return;
+                }
+            }
+        }
+
+        isQuestionsUnlocked = nextState;
+        localStorage.setItem('noel_questions_unlocked', String(isQuestionsUnlocked));
+        updateQuestionsButtonsUI();
+        alert(isQuestionsUnlocked ? "🔓 Le bouton QUESTIONS est maintenant DÉBLOQUÉ !" : "🔒 Le bouton QUESTIONS est maintenant BLOQUÉ !");
+    }
 
     async function loginWithGoogle() {
       if (!supabaseClient) return alert("Erreur Supabase");
@@ -618,6 +718,8 @@
             alert("⛔ Accès refusé : Seul l'administrateur principal peut accéder à cette section.");
             return;
         }
+
+        updateQuestionsButtonsUI();
 
         const container = document.getElementById('admin-user-buttons-container');
         container.innerHTML = "";
@@ -874,6 +976,7 @@
     function backToMain() { switchView('view-main-menu'); }
 
     window.addEventListener('DOMContentLoaded', async () => {
+      await loadQuestionsLockState();
       if (!supabaseClient) return;
       const { data: { session } } = await supabaseClient.auth.getSession();
       handleSession(session);
