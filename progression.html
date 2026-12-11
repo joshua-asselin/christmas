@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Suivi de Progression - Les 300 Défis de Noël</title>
+    <title>Suivi de Progression 2026 - Les 300 Défis de Noël</title>
     
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -47,12 +47,28 @@
         }
 
         .btn-back {
-            display: inline-block; background: linear-gradient(135deg, #d4a017, #aa7c11);
+            display: inline-flex; align-items: center; gap: 6px;
+            background: linear-gradient(135deg, #d4a017, #aa7c11);
             color: #200407; border: none; padding: 10px 20px; border-radius: 20px;
-            font-weight: 600; cursor: pointer; text-decoration: none;
+            font-weight: 700; font-family: 'Poppins', sans-serif; font-size: 0.92rem;
+            cursor: pointer; text-decoration: none;
             box-shadow: 0 4px 10px rgba(0,0,0,0.2); transition: all 0.2s ease;
         }
-        .btn-back:hover { transform: translateY(-2px); }
+        .btn-back:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(0,0,0,0.28); }
+
+        .btn-2027 {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: linear-gradient(135deg, #1e3a8a, #0284c7);
+            color: #ffffff; border: 1.5px solid #d4a017; padding: 10px 20px; border-radius: 20px;
+            font-weight: 700; font-family: 'Poppins', sans-serif; font-size: 0.92rem;
+            cursor: pointer; text-decoration: none;
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35); transition: all 0.2s ease;
+        }
+        .btn-2027:hover {
+            transform: translateY(-2px);
+            background: linear-gradient(135deg, #1d4ed8, #0369a1);
+            box-shadow: 0 6px 16px rgba(2, 132, 199, 0.5);
+        }
 
         .loading { text-align: center; font-size: 1.1rem; color: #555; padding: 30px; }
 
@@ -222,9 +238,10 @@
     <div class="container">
         <div class="top-actions">
             <button class="btn-back" onclick="window.location.href='calendrier.html'">⬅️ Retour au Calendrier</button>
+            <button class="btn-2027" onclick="window.location.href='progression2027.html'">🌟 Progression 2027 ➔</button>
             <button class="btn-back" onclick="fetchProgressionData()">🔄 Actualiser</button>
         </div>
-        <h1>📊 Progression des Joueurs</h1>
+        <h1>📊 Progression des Joueurs (2026)</h1>
 
         <div id="loading-state" class="loading">Chargement des progressions depuis Supabase...</div>
         <div id="users-container"></div>
