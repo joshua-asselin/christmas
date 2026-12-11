@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
     <title>Jour 12 - Calendrier de l'Avent</title>
 
     <!-- Supabase SDK & Canvas Confetti -->
@@ -14,18 +15,129 @@
 
         * { box-sizing: border-box; }
 
-        body, html {
-            margin: 0; padding: 0; min-height: 100vh; width: 100%;
+        html {
+            margin: 0; padding: 0; min-height: 100%;
+            background-color: #0b132b;
+        }
+
+        body {
+            margin: 0; padding: 0 0 50px 0; min-height: 100vh; width: 100%;
             display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
-            background-image: url('https://i.ibb.co/YBjp88KL/Panorama-hivernal-fe-erique-des-monuments-du-monde.png');
-            background-size: cover; background-position: center; background-attachment: fixed;
+            background-color: #0b132b;
             font-family: 'Plus Jakarta Sans', sans-serif; color: #ffffff !important; overflow-x: hidden;
-            padding-bottom: 50px;
+        }
+
+        /* Calque d'arrière-plan fixe et fiable sur Mac, Windows et iPhone */
+        #bg-layer {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            background-color: #0b132b;
+            background-image:
+                url('https://i.postimg.cc/x80DwwS2/Cafe-rustique-au-coucher-du-soleil.png');
+            background-size: cover;
+            background-position: center center;
+            background-repeat: no-repeat;
+            z-index: 0;
+            pointer-events: none;
         }
 
         #snow-canvas {
             position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
             pointer-events: none; z-index: 1;
+        }
+
+        /* --- MODALE DE BIENVENUE COLORÉE AU CENTRE --- */
+        #welcome-modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(8, 12, 24, 0.78);
+            backdrop-filter: blur(12px);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 100000;
+            padding: 20px;
+            opacity: 1;
+            transition: opacity 0.35s ease;
+        }
+        #welcome-modal-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .welcome-modal-box {
+            width: 100%; max-width: 540px;
+            background: linear-gradient(145deg, rgba(25, 32, 56, 0.94), rgba(48, 18, 36, 0.94));
+            border: 2.5px solid #ffd700;
+            border-radius: 30px;
+            padding: 34px 28px;
+            text-align: center;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75), 0 0 35px rgba(255, 215, 0, 0.35), inset 0 0 20px rgba(255, 255, 255, 0.12);
+            animation: modalPopIn 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+        }
+
+        @keyframes modalPopIn {
+            0% { transform: scale(0.75) translateY(20px); opacity: 0; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+
+        .welcome-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #ff4d4d, #f39c12);
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 0.82rem;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            padding: 6px 18px;
+            border-radius: 20px;
+            margin-bottom: 14px;
+            box-shadow: 0 4px 15px rgba(255, 77, 77, 0.45);
+        }
+
+        .welcome-title {
+            font-family: 'Cinzel', serif;
+            font-size: 1.75rem;
+            font-weight: 900;
+            margin: 0 0 18px 0;
+            background: linear-gradient(135deg, #ffffff 20%, #ffd700 80%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 2px 6px rgba(0,0,0,0.5));
+        }
+
+        .welcome-message {
+            font-size: 1.05rem;
+            line-height: 1.65;
+            font-weight: 600;
+            color: #f8fafc;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 20px;
+            padding: 20px 18px;
+            margin-bottom: 24px;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+            white-space: pre-line;
+        }
+
+        .btn-welcome-ok {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+            color: #ffffff !important;
+            border: 2px solid #ffffff;
+            padding: 14px 36px;
+            border-radius: 18px;
+            font-weight: 800;
+            font-size: 1.05rem;
+            cursor: pointer;
+            box-shadow: 0 8px 25px rgba(46, 204, 113, 0.45);
+            transition: all 0.25s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .btn-welcome-ok:hover {
+            transform: translateY(-3px) scale(1.04);
+            box-shadow: 0 12px 30px rgba(46, 204, 113, 0.7);
+            filter: brightness(1.1);
         }
 
         .page-header {
@@ -265,19 +377,33 @@
             .question-text { font-size: 1.15rem !important; }
             .bravo-text { font-size: 3.2rem !important; }
             .bravo-sub { font-size: 1.1rem !important; }
+            .welcome-modal-box { padding: 26px 18px !important; }
+            .welcome-title { font-size: 1.4rem !important; }
+            .welcome-message { font-size: 0.96rem !important; }
         }
     </style>
 </head>
 <body>
 
+    <div id="bg-layer"></div>
     <canvas id="snow-canvas"></canvas>
+
+    <!-- MODALE DE BIENVENUE AU CENTRE (Remplie automatiquement par la configuration en bas) -->
+    <div id="welcome-modal-overlay">
+        <div class="welcome-modal-box">
+            <div class="welcome-badge" id="welcome-badge-text"></div>
+            <h2 class="welcome-title" id="welcome-title-text"></h2>
+            <div class="welcome-message" id="welcome-message-text"></div>
+            <button class="btn-welcome-ok" id="welcome-btn-text" onclick="closeWelcomeModal()">✨ C'est parti !</button>
+        </div>
+    </div>
 
     <div class="page-header">
         <div class="header-left">
             <button class="btn-header" onclick="window.location.href='calendrier.html'">⬅️ CALENDRIER</button>
         </div>
         <div class="header-center">
-            <h1 class="page-title" id="day-header-title">JOUR 1</h1>
+            <h1 class="page-title" id="day-header-title">JOUR 10</h1>
         </div>
         <div class="header-right">
             <button class="btn-header btn-admin-trigger" id="admin-toggle-btn" style="display:none;" onclick="toggleAdminPanel()">👑 CRÉER</button>
@@ -332,7 +458,7 @@
     </div>
 
     <div id="ui-1-main">
-        <div class="section-badge">Questions sur les monuments !!! 🏛️🌍</div>
+        <div class="section-badge" id="main-theme-badge">Question sur le caféééé !!! ☕😆</div>
         <h2 class="main-tagline">SÉLECTIONNE TA DIFFICULTÉ</h2>
         
         <div class="diff-card-grid">
@@ -383,8 +509,21 @@
     </div>
 
 <script>
-    // Configuration du Jour (Modifiez cette valeur pour les autres jours)
-    const CURRENT_DAY = 12; 
+    // =========================================================================
+    // 🔧 ZONE DE CONFIGURATION FACILE (MODIFIE UNIQUEMENT CETTE SECTION !)
+    // =========================================================================
+    const CURRENT_DAY = 11; // <-- Change le numéro du jour ici (ex: 10, 11, 12...)
+
+    const DAY_CONFIG = {
+        badge: "🚲 DÉFI DU 12 DÉCEMBRE • Question sur le caféééé !!! ☕😆 ",
+        title: "🎄 Bienvenue au Jour 12 !",
+        themeBanner: "Question sur le caféééé !!! ☕😆",
+        buttonText: "✨ C'est parti !",
+        // Utilise \n pour faire un saut de ligne dans ton message :
+       message: 'Bonjour, joyeux jour 12 ! Les Question sont sur le caféééé !!! ☕😆.\n\nBonne chance, essayez de toutes les faire si possible et amusez-vous bien !\n\nSi vous voulez voir un thème en particulier, vous pouvez aller m\'écrire dans les lettres de Noël ou répondez au petit questionnaire ci-dessous : <a href="https://docs.google.com/forms/d/e/1FAIpQLSfbLzv7pq4sghZorA7t8MlR3yQHxQ4cuEP2VnoaBf3Zh0kzOg/viewform?usp=dialog" target="_blank">Suggestion</a>. Merci !'
+    };
+    // =========================================================================
+
     const TABLE_NAME = 'advent_questions'; 
 
     const SUPABASE_URL = 'https://frwxwmynjgzbjwwjxscp.supabase.co';
@@ -400,6 +539,13 @@
 
     const DEFAULT_COLORS = ['#3498db', '#e74c3c', '#f1c40f', '#2ecc71', '#9b59b6', '#e67e22', '#1abc9c', '#e84393', '#d35400', '#00bec4'];
     const OPTION_ICONS = ['▲', '◆', '●', '■', '★', '⬟', '✦', '⬢', '▼', '►'];
+
+    function closeWelcomeModal() {
+        const modal = document.getElementById('welcome-modal-overlay');
+        if (modal) {
+            modal.classList.add('hidden');
+        }
+    }
 
     function normalizeText(str) {
         return String(str || "")
@@ -511,7 +657,14 @@
     }
 
     async function initPage() {
+        // Applique automatiquement la configuration du haut de script
+        document.title = `Jour ${CURRENT_DAY} - Calendrier de l'Avent`;
         document.getElementById('day-header-title').innerText = `JOUR ${CURRENT_DAY}`;
+        document.getElementById('welcome-badge-text').innerText = DAY_CONFIG.badge;
+        document.getElementById('welcome-title-text').innerText = DAY_CONFIG.title;
+        document.getElementById('welcome-message-text').innerHTML = DAY_CONFIG.message;
+        document.getElementById('welcome-btn-text').innerText = DAY_CONFIG.buttonText;
+        document.getElementById('main-theme-badge').innerText = DAY_CONFIG.themeBanner;
 
         if (supabaseClient) {
             const { data: { session } } = await supabaseClient.auth.getSession();
