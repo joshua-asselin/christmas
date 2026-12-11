@@ -752,8 +752,8 @@
     }
 
     function goToDayPage() {
-        // Redirige vers la page universelle 2027 avec le bon numéro de jour
-        window.location.href = `2027december.html?day=${currentSelectedDay}`;
+        // Redirige vers 2027december1.html, 2027december2.html, ..., 2027december25.html
+        window.location.href = `2027december${currentSelectedDay}.html`;
     }
 
     // --- NOUVEAUX CONFETTIS EXCLUSIFS 2027 (6 ANIMATIONS DIFFÉRENTES) ---
