@@ -178,7 +178,6 @@
             border: 1px solid rgba(56, 189, 248, 0.4);
         }
 
-        /* Badges d'heure en vert (fait aujourd'hui) et en rouge (pas fait aujourd'hui) */
         .badge-time-today {
             background: rgba(16, 185, 129, 0.2);
             color: #6ee7b7;
@@ -306,7 +305,7 @@
         <div class="edition-pill">❄️ Édition Spéciale 2027</div>
         <h1>📊 Progression des Joueurs (2027)</h1>
 
-        <div id="loading-state" class="loading">Chargement des progressions depuis Supabase...</div>
+        <div id="loading-state" class="loading">Chargement des progressions 2027 depuis Supabase...</div>
         <div id="users-container"></div>
     </div>
 </div>
@@ -317,8 +316,12 @@
 
     const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
+    // Tables dédiées à 2027 (à créer dans Supabase avec la même structure que 2026)
+    const QUESTIONS_TABLE_2027 = 'advent_questions_2027';
+    const PROGRESS_TABLE_2027 = 'user_progress_2027';
+
     const DIFF_ORDER = { easy: 1, medium: 2, hard: 3 };
-    const SEEN_STORAGE_KEY = 'progression_seen_activity_v1';
+    const SEEN_STORAGE_KEY = 'progression_seen_activity_2027_v1';
 
     function getSeenMap() {
         try {
@@ -338,7 +341,6 @@
         return val === true || val === 'true' || val === 1 || val === '1';
     }
 
-    // Retourne le texte d'heure/date et la classe couleur (vert si fait aujourd'hui, rouge sinon)
     function getTimeInfo(isoString, compact = false) {
         if (!isoString) {
             return {
@@ -400,7 +402,7 @@
         const loadingEl = document.getElementById('loading-state');
         const containerEl = document.getElementById('users-container');
         loadingEl.style.display = 'block';
-        loadingEl.innerText = "Chargement des progressions depuis Supabase...";
+        loadingEl.innerText = "Chargement des progressions 2027 depuis Supabase...";
         containerEl.innerHTML = "";
 
         if (!supabaseClient) {
@@ -408,27 +410,27 @@
             return;
         }
 
-        // 1. Récupération de toutes les questions existantes (triées par ordre de création)
+        // 1. Récupération des questions 2027 uniquement
         const { data: questionsData, error: questionsError } = await supabaseClient
-            .from('advent_questions')
+            .from(QUESTIONS_TABLE_2027)
             .select('*')
             .order('created_at', { ascending: true });
 
         if (questionsError) {
             console.error(questionsError);
-            loadingEl.innerText = "Erreur lors du chargement des questions : " + questionsError.message;
+            loadingEl.innerText = "Erreur lors du chargement des questions 2027 : " + questionsError.message;
             return;
         }
 
-        // 2. Récupération des données de progression
+        // 2. Récupération de la progression 2027 uniquement
         const { data: progressData, error: progressError } = await supabaseClient
-            .from('user_progress')
+            .from(PROGRESS_TABLE_2027)
             .select('*')
             .order('updated_at', { ascending: true });
 
         if (progressError) {
             console.error(progressError);
-            loadingEl.innerText = "Erreur lors du chargement des progressions : " + progressError.message;
+            loadingEl.innerText = "Erreur lors du chargement des progressions 2027 : " + progressError.message;
             return;
         }
 
@@ -445,7 +447,6 @@
             questionsByDay[d].push(q);
         });
 
-        // Trier les questions de chaque jour par difficulté (Easy -> Medium -> Hard) puis par date de création / UUID
         Object.keys(questionsByDay).forEach(d => {
             questionsByDay[d].sort((a, b) => {
                 const diffA = DIFF_ORDER[(a.difficulty || '').toLowerCase()] || 99;
@@ -458,7 +459,6 @@
             });
         });
 
-        // 3. Regrouper la progression par utilisateur et par question_id (UUID)
         const usersMap = {};
 
         (progressData || []).forEach(entry => {
@@ -473,7 +473,6 @@
 
             let qId = entry.question_id ? String(entry.question_id) : null;
 
-            // Secours pour les anciennes lignes sans question_id
             if (!qId || !questionsById[qId]) {
                 const dayNum = Number(entry.day);
                 const diffLower = (entry.difficulty || '').toLowerCase();
@@ -517,7 +516,7 @@
         const userEmails = Object.keys(usersMap);
 
         if (userEmails.length === 0) {
-            containerEl.innerHTML = '<div class="empty-state">Aucune tentative ou progression enregistrée dans Supabase pour le moment.</div>';
+            containerEl.innerHTML = '<div class="empty-state">Aucune tentative ou progression 2027 enregistrée dans Supabase pour le moment.</div>';
             return;
         }
 
@@ -533,7 +532,6 @@
                 totalAttempts += (p.attempts || 0);
             });
 
-            // Signature de l'activité actuelle du joueur
             const currentSignature = `${totalStars}_${totalAttempts}`;
             const hasNewActivity = totalStars > 0 && seenMap[email] !== currentSignature;
 
