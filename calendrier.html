@@ -66,80 +66,151 @@
         }
         .header-title.flashing { animation: flashAnim 0.5s ease-in-out 4; }
 
-        /* --- BARRE DES ONGLETS D'ANNÉES (2026 / 2027) --- */
-        .year-tabs-bar {
+        /* --- SÉLECTEUR D'ANNÉES GRAND FORMAT (2026 / 2027) --- */
+        .year-switcher-container {
             width: 98%;
-            margin-top: 12px;
+            margin-top: 14px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            z-index: 1;
+        }
+
+        .year-card-btn {
+            position: relative;
+            overflow: hidden;
+            border-radius: 20px;
+            padding: 16px 26px;
+            border: 2.5px solid rgba(255, 255, 255, 0.7);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            text-align: left;
+            color: #ffffff !important;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        /* Effet de brillance au survol */
+        .year-card-btn::before {
+            content: "";
+            position: absolute;
+            top: 0; left: -100%;
+            width: 60%; height: 100%;
+            background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.25), transparent);
+            transition: left 0.6s ease;
+        }
+        .year-card-btn:hover::before {
+            left: 130%;
+        }
+
+        /* Bouton actif : 2026 */
+        .year-card-btn.active-2026 {
+            background: linear-gradient(135deg, #800c19 0%, #c8102e 50%, #7a0814 100%);
+            border: 3px solid #ffd700;
+            box-shadow: 0 0 25px rgba(255, 215, 0, 0.55), 0 10px 25px rgba(0, 0, 0, 0.6);
+            transform: translateY(-2px);
+        }
+
+        /* Bouton 2027 (Verrouillé avec Countdown) */
+        .year-card-btn.card-2027 {
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.88), rgba(30, 41, 59, 0.92));
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 2.5px solid rgba(255, 255, 255, 0.65);
+        }
+
+        .year-card-btn.card-2027:hover {
+            transform: translateY(-4px) scale(1.01);
+            border-color: #ffd700;
+            box-shadow: 0 14px 30px rgba(0, 0, 0, 0.65), 0 0 20px rgba(255, 215, 0, 0.35);
+        }
+
+        /* Bouton 2027 (Débloqué Admin) */
+        .year-card-btn.card-2027.admin-unlocked {
+            background: linear-gradient(135deg, #14532d 0%, #16a34a 55%, #15803d 100%);
+            border: 3px solid #ffd700;
+            box-shadow: 0 0 25px rgba(46, 204, 113, 0.5), 0 10px 25px rgba(0, 0, 0, 0.6);
+        }
+
+        .year-card-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .year-emoji-box {
+            width: 54px;
+            height: 54px;
+            border-radius: 15px;
+            background: rgba(0, 0, 0, 0.35);
+            border: 1.5px solid rgba(255, 255, 255, 0.45);
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 14px;
-            z-index: 1;
-            flex-wrap: wrap;
+            font-size: 1.75rem;
+            flex-shrink: 0;
+            box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.15);
         }
 
-        .year-tab {
-            padding: 10px 26px;
+        .year-card-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .year-card-title {
+            font-family: 'Cinzel', serif;
+            font-size: 1.35rem;
+            font-weight: 900;
+            letter-spacing: 1px;
+            color: #ffffff;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+        }
+
+        .year-card-sub {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.85);
+        }
+
+        .year-status-badge {
+            padding: 8px 18px;
             border-radius: 30px;
-            border: 2px solid #ffffff;
-            font-family: 'Poppins', sans-serif;
+            font-size: 0.9rem;
             font-weight: 800;
-            font-size: 0.95rem;
-            cursor: pointer;
-            transition: all 0.25s ease;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
             display: inline-flex;
             align-items: center;
-            gap: 10px;
-            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+            gap: 6px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
         }
 
-        .year-tab.active-year {
-            background: linear-gradient(135deg, #800c19, #d40000);
-            color: #ffffff !important;
-            box-shadow: 0 0 20px rgba(255, 215, 0, 0.6), 0 6px 18px rgba(0, 0, 0, 0.5);
-            border-color: #ffd700;
-            transform: scale(1.03);
+        .badge-active-now {
+            background: #ffd700;
+            color: #1a1a1a;
+            border: 1.5px solid #ffffff;
         }
 
-        .year-tab.next-year {
-            background: rgba(15, 23, 42, 0.82);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
-            color: #ffffff !important;
-            border-color: rgba(255, 255, 255, 0.75);
-        }
-
-        .year-tab.next-year:hover {
-            background: rgba(30, 41, 59, 0.95);
-            transform: translateY(-2px) scale(1.03);
-            box-shadow: 0 0 18px rgba(255, 255, 255, 0.45);
-        }
-
-        .year-tab.next-year.admin-ready {
-            background: linear-gradient(135deg, #1b4d24, #2ecc71);
-            border-color: #ffd700;
-        }
-
-        .countdown-pill {
-            background: rgba(255, 215, 0, 0.2);
-            border: 1px solid #ffd700;
+        .badge-countdown {
+            background: rgba(255, 215, 0, 0.18);
             color: #ffd700;
-            padding: 3px 10px;
-            border-radius: 20px;
-            font-size: 0.78rem;
-            font-weight: 700;
-            letter-spacing: 0.3px;
+            border: 1.5px solid #ffd700;
         }
 
-        .year-tab.next-year.admin-ready .countdown-pill {
-            background: rgba(0, 0, 0, 0.35);
-            color: #ffffff;
-            border-color: #ffffff;
+        .badge-admin-go {
+            background: #ffffff;
+            color: #14532d;
+            border: 1.5px solid #ffd700;
         }
 
         .admin-panel {
             display: none;
-            width: 98%; margin-top: 10px;
+            width: 98%; margin-top: 12px;
             background: rgba(0, 0, 0, 0.85); border: 2px solid #ffffff;
             border-radius: 15px; padding: 12px 20px; color: #ffffff !important;
             align-items: center; justify-content: space-between;
@@ -348,8 +419,22 @@
             #main-view { padding: 10px !important; }
             .header-banner { height: 75px !important; width: 100% !important; }
             .header-title { font-size: 1.1rem !important; padding: 8px 16px !important; }
-            .year-tabs-bar { width: 100% !important; gap: 8px !important; }
-            .year-tab { padding: 8px 16px !important; font-size: 0.82rem !important; }
+            .year-switcher-container {
+                width: 100% !important;
+                grid-template-columns: 1fr !important;
+                gap: 10px !important;
+            }
+            .year-card-btn {
+                padding: 12px 16px !important;
+            }
+            .year-emoji-box {
+                width: 44px !important;
+                height: 44px !important;
+                font-size: 1.4rem !important;
+            }
+            .year-card-title { font-size: 1.1rem !important; }
+            .year-card-sub { font-size: 0.78rem !important; }
+            .year-status-badge { padding: 6px 12px !important; font-size: 0.78rem !important; }
             .calendar-container {
                 width: 100% !important;
                 grid-template-columns: repeat(3, 1fr) !important;
@@ -373,15 +458,28 @@
             <div class="header-title" id="header-title">📅 CALENDRIER DE L'AVENT 2026</div>
         </div>
 
-        <!-- ONGLETS DE CHANGEMENT D'ANNÉE (2026 / 2027) -->
-        <div class="year-tabs-bar">
-            <button class="year-tab active-year" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">
-                🎄 Calendrier 2026
+        <!-- SÉLECTEUR D'ANNÉES GRAND FORMAT (2026 / 2027) -->
+        <div class="year-switcher-container">
+            <button class="year-card-btn active-2026" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">
+                <div class="year-card-left">
+                    <div class="year-emoji-box">🎄</div>
+                    <div class="year-card-info">
+                        <div class="year-card-title">ÉDITION 2026</div>
+                        <div class="year-card-sub">Calendrier actuel • 25 jours</div>
+                    </div>
+                </div>
+                <span class="year-status-badge badge-active-now">✨ EN COURS</span>
             </button>
-            <button class="year-tab next-year" id="tab-2027" onclick="handle2027Click()">
-                <span id="tab-2027-icon">🔒</span>
-                <span>Calendrier 2027</span>
-                <span class="countdown-pill" id="countdown-2027-pill">Calcul...</span>
+
+            <button class="year-card-btn card-2027" id="tab-2027" onclick="handle2027Click()">
+                <div class="year-card-left">
+                    <div class="year-emoji-box" id="tab-2027-icon">🔒</div>
+                    <div class="year-card-info">
+                        <div class="year-card-title">ÉDITION 2027</div>
+                        <div class="year-card-sub" id="tab-2027-sub">Nouvelle aventure • 1er déc. 2027</div>
+                    </div>
+                </div>
+                <span class="year-status-badge badge-countdown" id="countdown-2027-pill">Calcul...</span>
             </button>
         </div>
 
@@ -445,16 +543,26 @@
         const daysLeft = getDaysUntil2027();
         const tabBtn = document.getElementById('tab-2027');
         const iconEl = document.getElementById('tab-2027-icon');
+        const subEl = document.getElementById('tab-2027-sub');
         const pillEl = document.getElementById('countdown-2027-pill');
 
         if (isAdminUser || daysLeft === 0) {
-            tabBtn.classList.add('admin-ready');
-            iconEl.innerText = "🎄";
-            pillEl.innerText = daysLeft === 0 ? "Ouvert !" : `Admin (Opened in ${daysLeft}d)`;
+            tabBtn.classList.add('admin-unlocked');
+            iconEl.innerText = "🎁";
+            pillEl.className = "year-status-badge badge-admin-go";
+            if (daysLeft === 0) {
+                subEl.innerText = "Disponible maintenant • 25 jours";
+                pillEl.innerText = "🚀 ACCÉDER";
+            } else {
+                subEl.innerText = `Accès Admin • Opened in ${daysLeft}d pour les joueurs`;
+                pillEl.innerText = "👑 ACCÈS ADMIN ➔";
+            }
         } else {
-            tabBtn.classList.remove('admin-ready');
+            tabBtn.classList.remove('admin-unlocked');
             iconEl.innerText = "🔒";
-            pillEl.innerText = `Opened in ${daysLeft} day${daysLeft > 1 ? 's' : ''}`;
+            subEl.innerText = "Ouverture le 1er décembre 2027";
+            pillEl.className = "year-status-badge badge-countdown";
+            pillEl.innerText = `⏳ Opened in ${daysLeft} day${daysLeft > 1 ? 's' : ''}`;
         }
     }
 
