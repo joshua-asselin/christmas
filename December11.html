@@ -520,7 +520,7 @@
         themeBanner: "Questions sur le vélo de montagne 🚲 🏔️ ",
         buttonText: "✨ C'est parti !",
         // Utilise \n pour faire un saut de ligne dans ton message :
-       message: 'Bonjour, joyeux jour 11 ! Les questions du jour sont sur le vélo de montagne.\n\nBonne chance, essayez de toutes les faire si possible et amusez-vous bien !\n\nSi vous voulez voir un thème en particulier, vous pouvez aller m\'écrire dans les lettres de Noël ou répondez au petit questionnaire ci-dessous : <a href="https://docs.google.com/forms/d/e/1FAIpQLSfbLzv7pq4sghZorA7t8MlR3yQHxQ4cuEP2VnoaBf3Zh0kzOg/viewform?usp=dialog" target="_blank">Cliquez ici pour le questionnaire</a>. Merci !'
+       message: 'Bonjour, joyeux jour 11 ! Les questions du jour sont sur le vélo de montagne.\n\nBonne chance, essayez de toutes les faire si possible et amusez-vous bien !\n\nSi vous voulez voir un thème en particulier, vous pouvez aller m\'écrire dans les lettres de Noël ou répondez au petit questionnaire ci-dessous : <a href="https://docs.google.com/forms/d/e/1FAIpQLSfbLzv7pq4sghZorA7t8MlR3yQHxQ4cuEP2VnoaBf3Zh0kzOg/viewform?usp=dialog" target="_blank">Suggestion</a>. Merci !'
     };
     // =========================================================================
 
@@ -661,8 +661,8 @@
         document.title = `Jour ${CURRENT_DAY} - Calendrier de l'Avent`;
         document.getElementById('day-header-title').innerText = `JOUR ${CURRENT_DAY}`;
         document.getElementById('welcome-badge-text').innerText = DAY_CONFIG.badge;
-        document.getElementById('welcome-title-text').innerHTML = DAY_CONFIG.title;
-        document.getElementById('welcome-message-text').innerText = DAY_CONFIG.message;
+        document.getElementById('welcome-title-text').innerText = DAY_CONFIG.title;
+        document.getElementById('welcome-message-text').innerHTML = DAY_CONFIG.message;
         document.getElementById('welcome-btn-text').innerText = DAY_CONFIG.buttonText;
         document.getElementById('main-theme-badge').innerText = DAY_CONFIG.themeBanner;
 
