@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Calendrier de l'Avent Magique</title>
+    <title>Calendrier de l'Avent Magique 2026</title>
     
     <!-- Supabase SDK & Confetti -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -66,6 +66,77 @@
         }
         .header-title.flashing { animation: flashAnim 0.5s ease-in-out 4; }
 
+        /* --- BARRE DES ONGLETS D'ANNÉES (2026 / 2027) --- */
+        .year-tabs-bar {
+            width: 98%;
+            margin-top: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            z-index: 1;
+            flex-wrap: wrap;
+        }
+
+        .year-tab {
+            padding: 10px 26px;
+            border-radius: 30px;
+            border: 2px solid #ffffff;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 800;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+        }
+
+        .year-tab.active-year {
+            background: linear-gradient(135deg, #800c19, #d40000);
+            color: #ffffff !important;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.6), 0 6px 18px rgba(0, 0, 0, 0.5);
+            border-color: #ffd700;
+            transform: scale(1.03);
+        }
+
+        .year-tab.next-year {
+            background: rgba(15, 23, 42, 0.82);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            color: #ffffff !important;
+            border-color: rgba(255, 255, 255, 0.75);
+        }
+
+        .year-tab.next-year:hover {
+            background: rgba(30, 41, 59, 0.95);
+            transform: translateY(-2px) scale(1.03);
+            box-shadow: 0 0 18px rgba(255, 255, 255, 0.45);
+        }
+
+        .year-tab.next-year.admin-ready {
+            background: linear-gradient(135deg, #1b4d24, #2ecc71);
+            border-color: #ffd700;
+        }
+
+        .countdown-pill {
+            background: rgba(255, 215, 0, 0.2);
+            border: 1px solid #ffd700;
+            color: #ffd700;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+        }
+
+        .year-tab.next-year.admin-ready .countdown-pill {
+            background: rgba(0, 0, 0, 0.35);
+            color: #ffffff;
+            border-color: #ffffff;
+        }
+
         .admin-panel {
             display: none;
             width: 98%; margin-top: 10px;
@@ -77,7 +148,7 @@
         }
         .admin-panel.visible { display: flex; }
         .admin-tag { font-weight: 700; color: #ffffff !important; font-size: 0.95rem; }
-        .admin-btns { display: flex; gap: 10px; }
+        .admin-btns { display: flex; gap: 10px; flex-wrap: wrap; }
         .btn-admin {
             background: #800c19; color: #ffffff !important; border: 1px solid #ffffff;
             padding: 6px 14px; border-radius: 20px; font-weight: 600;
@@ -265,7 +336,7 @@
             color: #ffffff !important;
         }
         .modal-title { font-family: 'Cinzel', serif; font-size: 1.6rem; color: #ffffff !important; margin-bottom: 12px; font-weight: 800; }
-        .modal-text { font-size: 1rem; color: #dddddd; font-weight: 600; margin-bottom: 25px; }
+        .modal-text { font-size: 1rem; color: #dddddd; font-weight: 600; margin-bottom: 25px; line-height: 1.5; }
         .modal-btn {
             background: linear-gradient(135deg, #800c19, #b30000);
             color: #ffffff !important; border: 1.5px solid #ffffff; padding: 12px 30px;
@@ -277,6 +348,8 @@
             #main-view { padding: 10px !important; }
             .header-banner { height: 75px !important; width: 100% !important; }
             .header-title { font-size: 1.1rem !important; padding: 8px 16px !important; }
+            .year-tabs-bar { width: 100% !important; gap: 8px !important; }
+            .year-tab { padding: 8px 16px !important; font-size: 0.82rem !important; }
             .calendar-container {
                 width: 100% !important;
                 grid-template-columns: repeat(3, 1fr) !important;
@@ -297,12 +370,25 @@
 
     <div id="main-view">
         <div class="header-banner" id="banner">
-            <div class="header-title" id="header-title">📅 CALENDRIER DE L'AVENT</div>
+            <div class="header-title" id="header-title">📅 CALENDRIER DE L'AVENT 2026</div>
+        </div>
+
+        <!-- ONGLETS DE CHANGEMENT D'ANNÉE (2026 / 2027) -->
+        <div class="year-tabs-bar">
+            <button class="year-tab active-year" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">
+                🎄 Calendrier 2026
+            </button>
+            <button class="year-tab next-year" id="tab-2027" onclick="handle2027Click()">
+                <span id="tab-2027-icon">🔒</span>
+                <span>Calendrier 2027</span>
+                <span class="countdown-pill" id="countdown-2027-pill">Calcul...</span>
+            </button>
         </div>
 
         <div class="admin-panel" id="admin-panel">
             <div class="admin-tag">👑 MODO / ADMIN : <span id="admin-email">asselinj24@emm.qc.ca</span></div>
             <div class="admin-btns">
+                <button class="btn-admin" onclick="window.location.href='https://christmasss2026.vercel.app/calendrier2027'">🚀 Ouvrir Calendrier 2027</button>
                 <button class="btn-admin" onclick="toggleBypass()">🔓 Activer/Désactiver Bypass</button>
                 <button class="btn-admin" onclick="resetProgress()">🔄 Réinitialiser la progression</button>
             </div>
@@ -336,11 +422,53 @@
     const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
     const ADMIN_EMAILS = ["asselinj24@emm.qc.ca", "josh.asselin15@gmail.com"];
+    const CALENDAR_2027_URL = "https://christmasss2026.vercel.app/calendrier2027";
+    const TARGET_2027_DATE = new Date(2027, 11, 1, 0, 0, 0); // 1er décembre 2027 (mois 11 = Décembre)
+
     let currentUserEmail = "";
+    let isAdminUser = false;
     let isBypassed = false;
     let openedDoors = [];
     let adminUnlockedDays = [];
     let currentSelectedDay = 1;
+
+    // Calcule le nombre de jours restants avant le 1er décembre 2027
+    function getDaysUntil2027() {
+        const now = new Date();
+        const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const targetStart = new Date(2027, 11, 1);
+        const diffMs = targetStart - todayStart;
+        return Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
+    }
+
+    function update2027TabUI() {
+        const daysLeft = getDaysUntil2027();
+        const tabBtn = document.getElementById('tab-2027');
+        const iconEl = document.getElementById('tab-2027-icon');
+        const pillEl = document.getElementById('countdown-2027-pill');
+
+        if (isAdminUser || daysLeft === 0) {
+            tabBtn.classList.add('admin-ready');
+            iconEl.innerText = "🎄";
+            pillEl.innerText = daysLeft === 0 ? "Ouvert !" : `Admin (Opened in ${daysLeft}d)`;
+        } else {
+            tabBtn.classList.remove('admin-ready');
+            iconEl.innerText = "🔒";
+            pillEl.innerText = `Opened in ${daysLeft} day${daysLeft > 1 ? 's' : ''}`;
+        }
+    }
+
+    function handle2027Click() {
+        const daysLeft = getDaysUntil2027();
+        if (isAdminUser || daysLeft === 0) {
+            window.location.href = CALENDAR_2027_URL;
+        } else {
+            showModal(
+                '🎄 Calendrier de l\'Avent 2027',
+                `Patience ! Le Calendrier de l'Avent 2027 ouvrira le 1er décembre 2027.\n\n⏳ Opened in ${daysLeft} day${daysLeft > 1 ? 's' : ''} !`
+            );
+        }
+    }
 
     // Vérifie si la date du calendrier est arrivée (Décembre, jour <= date du jour)
     function isDateUnlocked(dayNumber) {
@@ -349,6 +477,7 @@
     }
 
     async function loadUserProgress() {
+        update2027TabUI();
         if (!supabaseClient) return;
         try {
             const { data: { session } } = await supabaseClient.auth.getSession();
@@ -359,9 +488,11 @@
             }
 
             if (ADMIN_EMAILS.includes(currentUserEmail)) {
+                isAdminUser = true;
                 isBypassed = true;
                 document.getElementById('admin-panel').classList.add('visible');
                 document.getElementById('admin-email').innerText = currentUserEmail;
+                update2027TabUI();
             }
 
             // Récupérer les jours débloqués manuellement par l'admin depuis Supabase
@@ -575,7 +706,7 @@
     function setupHeaderAnimation() {
         const banner = document.getElementById('banner');
         const title = document.getElementById('header-title');
-        const defaultText = "📅 CALENDRIER DE L'AVENT";
+        const defaultText = "📅 CALENDRIER DE L'AVENT 2026";
         
         const today = new Date();
         const months = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
