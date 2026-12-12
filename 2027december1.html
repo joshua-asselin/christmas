@@ -27,7 +27,7 @@
             font-family: 'Plus Jakarta Sans', sans-serif; color: #ffffff !important; overflow-x: hidden;
         }
 
-        /* Calque d'arrière-plan modifiable via DAY_CONFIG.backgroundImage */
+        /* Calque d'arrière-plan modifiable via DAY_CONFIG.backgroundImage (net et sans filtre par-dessus) */
         #bg-layer {
             position: fixed;
             top: 0; left: 0;
@@ -39,26 +39,6 @@
             z-index: 0;
             pointer-events: none;
             transition: background-image 0.5s ease;
-        }
-
-        /* Voile lumineux Aurore Boréale 2027 subtil par-dessus le fond */
-        .aurora-veil {
-            position: fixed;
-            top: -15%; left: -15%;
-            width: 130%; height: 130%;
-            background:
-                radial-gradient(circle at 18% 20%, rgba(56, 189, 248, 0.18), transparent 45%),
-                radial-gradient(circle at 82% 75%, rgba(250, 204, 21, 0.15), transparent 45%),
-                radial-gradient(circle at 50% 50%, rgba(168, 85, 247, 0.14), transparent 55%),
-                linear-gradient(180deg, rgba(6, 13, 33, 0.35), rgba(6, 13, 33, 0.62));
-            animation: auroraShift 16s ease-in-out infinite alternate;
-            z-index: 0;
-            pointer-events: none;
-        }
-
-        @keyframes auroraShift {
-            0% { transform: translate(0, 0) scale(1); }
-            100% { transform: translate(2%, -2%) scale(1.05); }
         }
 
         #snow-canvas {
@@ -456,7 +436,6 @@
 <body>
 
     <div id="bg-layer"></div>
-    <div class="aurora-veil"></div>
     <canvas id="snow-canvas"></canvas>
 
     <!-- MODALE DE BIENVENUE AU CENTRE (Remplie automatiquement par la configuration en bas) -->
@@ -603,7 +582,7 @@
         buttonText: "🚀 Commencer les défis !",
 
         // 💬 Message d'ouverture (tu peux utiliser \n pour sauter des lignes et des couleurs HTML) :
-        message: 'Bonjour et <span style="color:#fde047; font-weight:800;">joyeux 1er décembre 2027</span> ! 🎄✨\n\nBienvenue dans cette toute nouvelle édition du <span style="color:#7dd3fc; font-weight:800;">Calendrier de l\'Avent 2027</span> !\n\nBonne chance à tous, essayez de compléter les niveaux <span style="color:#34d399; font-weight:800;">Easy</span>, <span style="color:#fbbf24; font-weight:800;">Medium</span> et <span style="color:#fb7185; font-weight:800;">Hard</span> !'
+        message: 'Bonjour et <span style="color:#fde047; font-weight:800;">joyeux 1er décembre 2027</span> ! 🎄✨\n\nBienvenue dans cette toute nouvelle édition du <span style="color:#7dd3fc; font-weight:800;">Calendrier de l\'Avent 2027</span> !\n\nBonne chance à tous, essayez de compléter les niveaux <span style="color:#34d399; font-weight:800;">Easy</span>, <span style="color:#fbbf24; font-weight:800;">Medium</span> et <span style="color:#fb7185; font-weight:800;">Hard</span> !\n\nSi vous voulez voir un thème en particulier, vous pouvez aller m\'écrire dans les lettres de Noël ou répondez au petit questionnaire ci-dessous : <a href="https://docs.google.com/forms/d/e/1FAIpQLSfbLzv7pq4sghZorA7t8MlR3yQHxQ4cuEP2VnoaBf3Zh0kzOg/viewform?usp=dialog" target="_blank">Suggestion</a>. Merci !'
     };
     // =========================================================================
 
