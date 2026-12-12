@@ -92,6 +92,33 @@
             z-index: 2;
         }
 
+        /* Petit bouton carré à côté de la roue pour agrandir / réduire */
+        .btn-zoom-square {
+            position: absolute;
+            top: 4px;
+            right: -52px;
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: linear-gradient(145deg, #5c2409, #290e02);
+            border: 2px solid #d4af37;
+            color: #fde047;
+            font-size: 1.15rem;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.85),
+                        0 0 14px rgba(212, 175, 55, 0.45),
+                        inset 0 1px 4px rgba(253, 224, 71, 0.35);
+            transition: all 0.25s ease;
+            z-index: 25;
+        }
+
+        .btn-zoom-square:hover {
+            transform: scale(1.1);
+            background: linear-gradient(145deg, #78350f, #451a03);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.95), 0 0 20px rgba(253, 224, 71, 0.85);
+        }
+
         /* Halo doré chaud derrière la roue */
         .wheel-aura {
             position: absolute;
@@ -326,8 +353,8 @@
             z-index: 20;
         }
 
-        .footer-actions {
-            display: flex; align-items: center; gap: 10px;
+        .db-group {
+            display: flex; align-items: center; gap: 8px;
         }
 
         .db-badge {
@@ -337,19 +364,27 @@
             padding: 7px 16px; border-radius: 25px;
             font-size: 0.8rem; font-weight: 600; color: #fde68a;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
-        }
-
-        .btn-zoom {
-            padding: 9px 20px; border-radius: 30px;
-            background: linear-gradient(135deg, #065f46, #047857);
-            color: #fffbeb; border: 2px solid #d4af37;
-            font-family: 'Cinzel', serif;
-            font-size: 0.85rem; font-weight: 900;
-            cursor: pointer;
-            box-shadow: 0 5px 16px rgba(0, 0, 0, 0.7), 0 0 12px rgba(212, 175, 55, 0.4);
             transition: all 0.25s ease;
         }
-        .btn-zoom:hover { transform: translateY(-2px) scale(1.04); background: #059669; }
+
+        .btn-square-mini {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: linear-gradient(145deg, #3b1404, #1f0902);
+            border: 1.5px solid #d4af37;
+            color: #fde047;
+            font-size: 0.95rem;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+            transition: all 0.2s ease;
+        }
+        .btn-square-mini:hover {
+            transform: scale(1.08);
+            background: #5c2409;
+            box-shadow: 0 0 12px rgba(253, 224, 71, 0.65);
+        }
 
         .btn-menu {
             padding: 9px 24px; border-radius: 30px;
@@ -474,6 +509,7 @@
             .wheel-outer-rim { padding: 12px; }
             .wheel-pointer-container { width: 48px; height: 56px; top: -24px; }
             .wheel-pedestal { width: 175px; height: 30px; }
+            .btn-zoom-square { right: -10px; top: -10px; width: 38px; height: 38px; }
             .btn-spin-main { padding: 10px 24px; margin-top: 10px; }
             .result-day-number { font-size: 3rem; }
             .btn-res-random-question { font-size: 0.92rem; padding: 14px 16px; }
@@ -498,6 +534,11 @@
 
     <!-- ROUE CENTRALE STYLE 1600 -->
     <div class="wheel-stage">
+        <!-- Petit bouton carré à côté de la roue pour agrandir / réduire -->
+        <button class="btn-zoom-square" id="btn-zoom-wheel" onclick="toggleWheelZoom()" title="Agrandir / Réduire la roue">
+            🔍
+        </button>
+
         <div class="wheel-aura"></div>
         <div class="wheel-outer-rim">
             <!-- AIGUILLE EN LAITON FORGÉ & RUBIS -->
@@ -546,11 +587,13 @@
 
     <!-- PIED DE PAGE -->
     <div class="footer-bar">
-        <div class="db-badge" id="db-status">🔌 Connexion base de données...</div>
-        <div class="footer-actions">
-            <button class="btn-zoom" id="btn-zoom-wheel" onclick="toggleWheelZoom()">🔍 AGRANDIR LA ROUE</button>
-            <button class="btn-menu" onclick="window.location.href='index.html'">⬅️ RETOUR AU MENU</button>
+        <div class="db-group">
+            <div class="db-badge" id="db-status">🔌 Connexion base de données...</div>
+            <button class="btn-square-mini" id="btn-toggle-email" onclick="toggleEmailVisibility()" title="Masquer / Afficher le courriel">
+                🙈
+            </button>
         </div>
+        <button class="btn-menu" onclick="window.location.href='index.html'">⬅️ RETOUR AU MENU</button>
     </div>
 
     <!-- OVERLAY RÉSULTAT DU TIRAGE -->
@@ -581,6 +624,8 @@
     const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
     let currentUserEmail = "guest@local";
+    let statusFullText = "🔌 Connexion base de données...";
+    let isEmailHidden = false;
     let isSpinning = false;
     let currentRotation = 0; // En radians
     let landedDay = 16;
@@ -606,7 +651,22 @@
     function toggleWheelZoom() {
         const isZoomed = document.body.classList.toggle('wheel-zoomed');
         const zoomBtn = document.getElementById('btn-zoom-wheel');
-        zoomBtn.innerText = isZoomed ? '🔽 RÉDUIRE LA ROUE' : '🔍 AGRANDIR LA ROUE';
+        zoomBtn.innerText = isZoomed ? '↙️' : '🔍';
+        zoomBtn.title = isZoomed ? 'Réduire la roue' : 'Agrandir la roue';
+    }
+
+    // --- MASQUER / AFFICHER LE COURRIEL ---
+    function toggleEmailVisibility() {
+        isEmailHidden = !isEmailHidden;
+        const btn = document.getElementById('btn-toggle-email');
+        btn.innerText = isEmailHidden ? '👁️' : '🙈';
+        btn.title = isEmailHidden ? 'Afficher le courriel' : 'Masquer le courriel';
+        updateStatusDisplay();
+    }
+
+    function updateStatusDisplay() {
+        const statusEl = document.getElementById('db-status');
+        statusEl.innerText = isEmailHidden ? '🔒 Courriel masqué' : statusFullText;
     }
 
     // --- DESSIN DE LA ROUE ANTIQUE 1600 (1 À 25) ---
@@ -832,9 +892,9 @@
 
     // --- CONNEXION & SAUVEGARDE SUPABASE ---
     async function initSupabase() {
-        const statusEl = document.getElementById('db-status');
         if (!supabaseClient) {
-            statusEl.innerText = "⚠️ Mode local (Supabase non chargé)";
+            statusFullText = "⚠️ Mode local (Supabase non chargé)";
+            updateStatusDisplay();
             return;
         }
         try {
@@ -844,10 +904,12 @@
             } else {
                 currentUserEmail = localStorage.getItem('last_active_email') || "guest@local";
             }
-            statusEl.innerText = `🟢 Connecté : ${currentUserEmail}`;
+            statusFullText = `🟢 Connecté : ${currentUserEmail}`;
+            updateStatusDisplay();
         } catch (e) {
             console.error(e);
-            statusEl.innerText = "🟡 Mode local actif";
+            statusFullText = "🟡 Mode local actif";
+            updateStatusDisplay();
         }
     }
 
