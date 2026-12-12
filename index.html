@@ -470,7 +470,7 @@
             <div id="view-main-menu" class="view-section active-view">
                 <h1>MENU PRINCIPAL</h1>
                 <button id="btn-questions-menu" class="btn-question btn-silver btn-locked" onclick="handleQuestionsClick()">🔒 QUESTIONS</button>
-                <button class="btn-question btn-silver btn-coming-soon" onclick="alert('⏳ Coming Soon ! Cette section arrive très bientôt !')">⏳ COMING SOON</button>
+                <button id="btn-wheel-menu" class="btn-question btn-silver btn-coming-soon" onclick="handleWheelClick()">⏳ COMING SOON</button>
                 <button class="btn-question btn-silver" onclick="window.location.href='calendrier.html'">📅 CALENDRIER DE L'AVENT</button>
                 <button id="btn-admin-menu" class="btn-question btn-gold" style="display:none;" onclick="showAdminUserList()">⚙️ ADMINISTRATEUR</button>
                 <button class="btn-question btn-gold" onclick="showUserLetter()">✉️ MA LETTRE DE NOËL</button>
@@ -494,6 +494,7 @@
                 <h1 class="titre-or" style="font-size:1.8rem; margin-bottom:10px;">⚙️ ADMINISTRATEUR</h1>
                 
                 <button id="btn-admin-toggle-questions" class="btn-question btn-red" style="margin-bottom:8px; padding:8px;" onclick="toggleQuestionsLock()">🔓 DÉBLOQUER LES QUESTIONS</button>
+                <button id="btn-admin-toggle-wheel" class="btn-question btn-red" style="margin-bottom:8px; padding:8px;" onclick="toggleWheelLock()">🎡 DÉBLOQUER LA ROUE DE NOËL</button>
                 <button class="btn-question btn-gold" style="border: 2px solid #ffd700; padding:8px;" onclick="triggerMegaConfettiTest()">🎉 TESTER MÉGA CONFETTIS</button>
                 <button class="btn-question btn-green" style="margin-bottom:8px; padding:8px;" onclick="addNewUserPrompt()">➕ ÉCRIRE À UN NOUVEL EMAIL</button>
                 <button class="btn-question btn-gold" style="margin-bottom:8px; padding:8px;" onclick="window.location.href='progression.html'">📊 SUIVRE LA PROGRESSION</button>
@@ -536,12 +537,14 @@
     let isBypassUser = false;
     let activeEditingEmail = "";
     let isQuestionsUnlocked = false;
+    let isWheelAdminUnlocked = false;
 
     const SUPABASE_URL = 'https://frwxwmynjgzbjwwjxscp.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZyd3h3bXluamd6Ymp3d2p4c2NwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUxNDQ4OTUsImV4cCI6MjEwMDcyMDg5NX0.2Ps0PvrEu0xqyfN1UjAZ2qcPBEZ-ilMYjApi91omQCA';
 
     const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
+    // --- GESTION DU VERROU DES QUESTIONS ---
     async function loadQuestionsLockState() {
         isQuestionsUnlocked = localStorage.getItem('noel_questions_unlocked') === 'true';
         updateQuestionsButtonsUI();
@@ -632,6 +635,120 @@
         alert(isQuestionsUnlocked ? "🔓 Le bouton QUESTIONS est maintenant DÉBLOQUÉ !" : "🔒 Le bouton QUESTIONS est maintenant BLOQUÉ !");
     }
 
+    // --- GESTION DU VERROU DE LA ROUE DE NOËL (18 & 19 DÉCEMBRE + DÉBLOCAGE ADMIN) ---
+    function isWheelDateWindow() {
+        const now = new Date();
+        const month = now.getMonth(); // 11 = Décembre
+        const day = now.getDate();
+        return month === 11 && (day === 18 || day === 19);
+    }
+
+    function isWheelAccessible() {
+        const now = new Date();
+        const isDec19 = (now.getMonth() === 11 && now.getDate() === 19);
+        return isWheelAdminUnlocked || isDec19;
+    }
+
+    async function loadWheelLockState() {
+        isWheelAdminUnlocked = localStorage.getItem('noel_wheel_unlocked') === 'true';
+        updateWheelButtonsUI();
+
+        if (!supabaseClient) return;
+        const { data, error } = await supabaseClient
+            .from('unlocked_days')
+            .select('day')
+            .eq('user_email', 'system_wheel_lock')
+            .eq('day', 1)
+            .maybeSingle();
+
+        if (!error) {
+            isWheelAdminUnlocked = Boolean(data);
+            localStorage.setItem('noel_wheel_unlocked', String(isWheelAdminUnlocked));
+            updateWheelButtonsUI();
+        }
+    }
+
+    function updateWheelButtonsUI() {
+        const menuBtn = document.getElementById('btn-wheel-menu');
+        const adminToggleBtn = document.getElementById('btn-admin-toggle-wheel');
+        const accessible = isWheelAccessible();
+        const inSpecialDates = isWheelDateWindow();
+
+        if (menuBtn) {
+            if (accessible) {
+                menuBtn.innerText = "🎡 LA ROUE DE NOËL";
+                menuBtn.classList.remove('btn-coming-soon', 'btn-silver');
+                menuBtn.classList.add('btn-gold');
+            } else if (inSpecialDates) {
+                menuBtn.innerText = "🎡 LA ROUE DE NOËL";
+                menuBtn.classList.remove('btn-gold');
+                menuBtn.classList.add('btn-silver', 'btn-coming-soon');
+            } else {
+                menuBtn.innerText = "⏳ COMING SOON";
+                menuBtn.classList.remove('btn-gold');
+                menuBtn.classList.add('btn-silver', 'btn-coming-soon');
+            }
+        }
+
+        if (adminToggleBtn) {
+            if (isWheelAdminUnlocked) {
+                adminToggleBtn.innerText = "🔒 BLOQUER LA ROUE DE NOËL";
+                adminToggleBtn.classList.remove('btn-red');
+                adminToggleBtn.classList.add('btn-green');
+            } else {
+                adminToggleBtn.innerText = "🎡 DÉBLOQUER LA ROUE DE NOËL";
+                adminToggleBtn.classList.remove('btn-green');
+                adminToggleBtn.classList.add('btn-red');
+            }
+        }
+    }
+
+    function handleWheelClick() {
+        if (isWheelAccessible()) {
+            window.location.href = 'rouenoel.html';
+        } else if (isWheelDateWindow()) {
+            alert("🎅 La roue ouvrira quand le Père Noël l'aura débloquée !");
+        } else {
+            alert("⏳ Coming Soon ! Cette section arrive très bientôt !");
+        }
+    }
+
+    async function toggleWheelLock() {
+        if (isBypassUser || !ADMIN_EMAILS.includes(currentUserEmail)) {
+            alert("⛔ Accès refusé : Seul l'administrateur principal peut débloquer la roue.");
+            return;
+        }
+
+        const nextState = !isWheelAdminUnlocked;
+
+        if (supabaseClient) {
+            if (nextState) {
+                const { error } = await supabaseClient
+                    .from('unlocked_days')
+                    .upsert({ user_email: 'system_wheel_lock', day: 1 }, { onConflict: 'user_email,day' });
+                if (error) {
+                    alert("Erreur Supabase : " + error.message);
+                    return;
+                }
+            } else {
+                const { error } = await supabaseClient
+                    .from('unlocked_days')
+                    .delete()
+                    .eq('user_email', 'system_wheel_lock')
+                    .eq('day', 1);
+                if (error) {
+                    alert("Erreur Supabase : " + error.message);
+                    return;
+                }
+            }
+        }
+
+        isWheelAdminUnlocked = nextState;
+        localStorage.setItem('noel_wheel_unlocked', String(isWheelAdminUnlocked));
+        updateWheelButtonsUI();
+        alert(isWheelAdminUnlocked ? "🎡 La Roue de Noël est maintenant DÉBLOQUÉE !" : "🔒 La Roue de Noël est maintenant BLOQUÉE !");
+    }
+
     async function loginWithGoogle() {
       if (!supabaseClient) return alert("Erreur Supabase");
       await supabaseClient.auth.signInWithOAuth({
@@ -720,6 +837,7 @@
         }
 
         updateQuestionsButtonsUI();
+        updateWheelButtonsUI();
 
         const container = document.getElementById('admin-user-buttons-container');
         container.innerHTML = "";
@@ -977,6 +1095,7 @@
 
     window.addEventListener('DOMContentLoaded', async () => {
       await loadQuestionsLockState();
+      await loadWheelLockState();
       if (!supabaseClient) return;
       const { data: { session } } = await supabaseClient.auth.getSession();
       handleSession(session);
