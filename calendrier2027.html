@@ -46,6 +46,90 @@
             pointer-events: none; z-index: 10;
         }
 
+        /* --- ANIMATION DU TRAÎNEAU DU PÈRE NOËL (LIVRAISON 2027) --- */
+        #santa-sleigh-layer {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            pointer-events: none;
+            z-index: 150;
+            overflow: hidden;
+            display: none;
+        }
+
+        #santa-sleigh-layer.active {
+            display: block;
+        }
+
+        .santa-sleigh-wrapper {
+            position: absolute;
+            top: 26%;
+            left: -520px;
+            width: 460px;
+            max-width: 75vw;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            filter: drop-shadow(0 0 25px rgba(255, 215, 0, 0.85)) drop-shadow(0 12px 24px rgba(0, 0, 0, 0.75));
+        }
+
+        .santa-sleigh-wrapper.flying {
+            animation: sleighFlyAcross 3.8s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        }
+
+        .santa-sleigh-img {
+            width: 100%;
+            height: auto;
+            display: block;
+            animation: sleighBobbing 0.65s ease-in-out infinite alternate;
+        }
+
+        .santa-magic-banner {
+            margin-top: -10px;
+            background: rgba(8, 16, 40, 0.85);
+            border: 2px solid #ffd700;
+            color: #ffd700;
+            padding: 6px 18px;
+            border-radius: 30px;
+            font-family: 'Cinzel', serif;
+            font-size: 0.95rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
+            white-space: nowrap;
+        }
+
+        @keyframes sleighFlyAcross {
+            0% {
+                left: -520px;
+                top: 38%;
+                transform: scale(0.75) rotate(-8deg);
+                opacity: 0;
+            }
+            12% {
+                opacity: 1;
+            }
+            48% {
+                left: calc(50vw - 230px);
+                top: 24%;
+                transform: scale(1.08) rotate(2deg);
+            }
+            88% {
+                opacity: 1;
+            }
+            100% {
+                left: calc(100vw + 120px);
+                top: 12%;
+                transform: scale(0.85) rotate(-6deg);
+                opacity: 0;
+            }
+        }
+
+        @keyframes sleighBobbing {
+            0% { transform: translateY(-6px); }
+            100% { transform: translateY(6px); }
+        }
+
         #main-view {
             width: 100%; min-height: 100vh; display: flex; flex-direction: column; align-items: center;
             justify-content: space-between; padding: 20px;
@@ -127,7 +211,6 @@
         }
         .year-card-btn:hover::before { left: 130%; }
 
-        /* Carte 2026 (Pour retourner vers calendrier.html) */
         .year-card-btn.card-2026 {
             background: linear-gradient(135deg, rgba(128, 12, 25, 0.88), rgba(180, 20, 40, 0.9));
             backdrop-filter: blur(12px);
@@ -140,7 +223,6 @@
             box-shadow: 0 14px 30px rgba(0, 0, 0, 0.65), 0 0 22px rgba(255, 100, 100, 0.45);
         }
 
-        /* Carte active : 2027 */
         .year-card-btn.active-2027 {
             background: linear-gradient(135deg, #0f2952 0%, #1e40af 50%, #0d9488 100%);
             border: 3px solid #ffd700;
@@ -235,6 +317,7 @@
 
         .calendar-container {
             margin-top: 15px; margin-bottom: 15px; width: 98%; flex-grow: 1;
+            min-height: 420px;
             background: rgba(9, 18, 44, 0.55);
             backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
             border-radius: 24px; border: 2.5px solid rgba(255, 215, 0, 0.85);
@@ -257,8 +340,9 @@
 
         /* --- ANIMATION D'APPARITION EN CASCADE DES PORTES --- */
         @keyframes doorEntrance {
-            0% { opacity: 0; transform: translateY(25px) scale(0.88); }
-            100% { opacity: 1; transform: translateY(0) scale(1); }
+            0% { opacity: 0; transform: translateY(-28px) scale(0.75); filter: brightness(1.8); }
+            70% { opacity: 1; transform: translateY(4px) scale(1.04); }
+            100% { opacity: 1; transform: translateY(0) scale(1); filter: brightness(1); }
         }
 
         .door-frame {
@@ -267,7 +351,7 @@
             box-shadow: 0 6px 16px rgba(0,0,0,0.45);
             transition: transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.35s ease;
             opacity: 0;
-            animation: doorEntrance 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            animation: doorEntrance 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
         .door-frame:hover:not(.locked) {
             transform: translateY(-6px) scale(1.03);
@@ -291,7 +375,6 @@
             font-size: 0.72rem; font-weight: 700; color: #a5f3fc; margin-top: 2px;
         }
 
-        /* 🔵 PAR DÉFAUT 2027 : CASE BLEU ROYAL & OR (Prête à ouvrir) */
         .door-front {
             position: absolute; top: 0; left: 0; width: 100%; height: 100%;
             background: linear-gradient(135deg, #172554 0%, #1d4ed8 55%, #0284c7 100%);
@@ -304,7 +387,6 @@
             overflow: hidden;
         }
 
-        /* Reflet magique glissant sur les portes disponibles */
         .door-frame:not(.locked):not(.open) .door-front::before {
             content: "";
             position: absolute; top: 0; left: -120%;
@@ -328,7 +410,6 @@
             content: "🌟"; position: absolute; bottom: 5px; right: 7px; font-size: 0.85rem; opacity: 0.9;
         }
 
-        /* 🌲 CASE VERROUILLÉE (ÉMERAUDE NUIT) */
         .door-frame.locked .door-front {
             background: linear-gradient(135deg, #064e3b, #065f46);
             border-color: #34d399; cursor: not-allowed; opacity: 0.88;
@@ -338,7 +419,6 @@
             content: "🔒";
         }
 
-        /* ✨ CASE DÉJÀ OUVERTE (OUVERTURE 3D AMPLIFIÉE) */
         .door-frame.open .door-front {
             background: linear-gradient(135deg, #1e293b, #0f172a);
             border-color: #94a3b8;
@@ -363,7 +443,7 @@
         }
         .btn-back:hover { transform: translateY(-3px) scale(1.05); background: #ffe44d; }
 
-        /* --- OVERLAY D'OUVERTURE DU JOUR (ANIMATION SPÉCIALE 2027) --- */
+        /* --- OVERLAY D'OUVERTURE DU JOUR --- */
         #day-overlay {
             position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
             background: radial-gradient(circle at center, rgba(15, 35, 85, 0.72), rgba(4, 8, 22, 0.88));
@@ -491,12 +571,15 @@
                 grid-template-columns: repeat(3, 1fr) !important;
                 gap: 8px !important;
                 padding: 10px !important;
+                min-height: 300px !important;
             }
             .door-frame { min-height: 75px !important; }
             .door-front .day-title { font-size: 1rem !important; }
             .day-big-title { font-size: 3.5rem !important; }
             .day-sub-date { font-size: 1.3rem !important; margin-bottom: 25px !important; }
             .btn-action-day { font-size: 1rem !important; padding: 14px 24px !important; width: 90% !important; }
+            .santa-sleigh-wrapper { width: 290px; }
+            .santa-magic-banner { font-size: 0.75rem; padding: 4px 12px; }
         }
     </style>
 </head>
@@ -504,6 +587,14 @@
 
     <div class="aurora-bg"></div>
     <canvas id="snow-canvas"></canvas>
+
+    <!-- COUCHE ANIMATION TRAÎNEAU PÈRE NOËL 2027 -->
+    <div id="santa-sleigh-layer">
+        <div class="santa-sleigh-wrapper" id="santa-sleigh">
+            <img src="https://i.postimg.cc/C50qdPXY/Pe-re-Noe-l-et-ses-rennes-volants.png" alt="Père Noël et ses rennes" class="santa-sleigh-img">
+            <div class="santa-magic-banner">✨ LIVRAISON DU CALENDRIER 2027 ✨</div>
+        </div>
+    </div>
 
     <div id="main-view">
         <div class="header-banner" id="banner">
@@ -538,6 +629,7 @@
         <div class="admin-panel" id="admin-panel">
             <div class="admin-tag">👑 MODO / ADMIN (2027) : <span id="admin-email">asselinj24@emm.qc.ca</span></div>
             <div class="admin-btns">
+                <button class="btn-admin" onclick="playSleighIntro(true)">🎅 Revoir le traîneau</button>
                 <button class="btn-admin" onclick="toggleBypass()">🔓 Activer/Désactiver Bypass</button>
                 <button class="btn-admin" onclick="resetProgress()">🔄 Réinitialiser portes 2027</button>
             </div>
@@ -580,6 +672,7 @@
     let openedDoors = [];
     let adminUnlockedDays = [];
     let currentSelectedDay = 1;
+    let isSleighAnimating = false;
 
     // Calcule le nombre de jours restants avant le 1er décembre 2027
     function getDaysUntil2027() {
@@ -600,8 +693,71 @@
         return false;
     }
 
+    // --- ANIMATION D'ARRIVÉE DU TRAÎNEAU AVANT LE SPAWN DES CASES ---
+    function playSleighIntro(forceReplay = false) {
+        if (isSleighAnimating) return;
+        isSleighAnimating = true;
+
+        const grid = document.getElementById('calendar-grid');
+        const layer = document.getElementById('santa-sleigh-layer');
+        const sleigh = document.getElementById('santa-sleigh');
+
+        // On vide la grille avant le passage du traîneau
+        grid.innerHTML = '';
+
+        // Réinitialisation propre de l'animation CSS
+        sleigh.classList.remove('flying');
+        layer.classList.add('active');
+        void sleigh.offsetWidth; // Force le reflow pour relancer l'animation
+        sleigh.classList.add('flying');
+
+        // Traînée magique de poussière d'or pendant le vol
+        const trailStart = Date.now();
+        const trailDuration = 3400;
+        const trailInterval = setInterval(() => {
+            const elapsed = Date.now() - trailStart;
+            if (elapsed > trailDuration) {
+                clearInterval(trailInterval);
+                return;
+            }
+            if (typeof confetti === 'function') {
+                const progress = elapsed / trailDuration;
+                confetti({
+                    zIndex: 149,
+                    particleCount: 6,
+                    spread: 55,
+                    startVelocity: 12,
+                    gravity: 0.45,
+                    ticks: 45,
+                    shapes: ['star', 'circle'],
+                    scalar: 0.9,
+                    origin: {
+                        x: Math.min(0.95, Math.max(0.05, progress)),
+                        y: Math.max(0.15, 0.38 - progress * 0.22)
+                    },
+                    colors: ['#ffd700', '#00f5d4', '#ffffff']
+                });
+            }
+        }, 120);
+
+        // Dès que le traîneau passe au-dessus du calendrier (1.4s), les cases apparaissent !
+        setTimeout(() => {
+            createCalendar();
+        }, 1400);
+
+        // Fin de la traversée du traîneau
+        setTimeout(() => {
+            layer.classList.remove('active');
+            sleigh.classList.remove('flying');
+            isSleighAnimating = false;
+        }, 3900);
+    }
+
     async function loadUserProgress() {
-        if (!supabaseClient) return;
+        if (!supabaseClient) {
+            playSleighIntro();
+            return;
+        }
         try {
             const { data: { session } } = await supabaseClient.auth.getSession();
             if (session && session.user) {
@@ -616,7 +772,6 @@
                 document.getElementById('admin-panel').classList.add('visible');
                 document.getElementById('admin-email').innerText = currentUserEmail;
             } else {
-                // Sécurité : si un joueur normal arrive avant le 1er décembre 2027, on le renvoie vers 2026
                 const daysLeft = getDaysUntil2027();
                 if (daysLeft > 0) {
                     alert(`⏳ Le Calendrier de l'Avent 2027 ouvrira le 1er décembre 2027 (Opened in ${daysLeft} day${daysLeft > 1 ? 's' : ''}) !`);
@@ -625,7 +780,6 @@
                 }
             }
 
-            // Récupérer la progression 2027 depuis localStorage (et Supabase si disponible)
             openedDoors = JSON.parse(localStorage.getItem(`advent_doors_2027_${currentUserEmail}`) || "[]");
 
             if (currentUserEmail && currentUserEmail !== "guest@local") {
@@ -649,7 +803,8 @@
             openedDoors = JSON.parse(localStorage.getItem(`advent_doors_2027_guest@local`) || "[]");
         }
 
-        createCalendar();
+        // Lance le traîneau qui fait apparaître les cases !
+        playSleighIntro();
     }
 
     async function saveUserProgress(doorIndex) {
@@ -677,8 +832,8 @@
         for (let i = 1; i <= 25; i++) {
             const frame = document.createElement('div');
             frame.className = 'door-frame';
-            // Apparition en cascade fluide porte par porte
-            frame.style.animationDelay = `${i * 0.03}s`;
+            // Apparition en cascade fluide porte par porte pendant le passage du traîneau
+            frame.style.animationDelay = `${i * 0.055}s`;
 
             const isAvailable = isBypassed || isDateUnlocked2027(i) || adminUnlockedDays.includes(i);
 
@@ -752,18 +907,15 @@
     }
 
     function goToDayPage() {
-        // Redirige vers 2027december1.html, 2027december2.html, ..., 2027december25.html
         window.location.href = `2027december${currentSelectedDay}.html`;
     }
 
-    // --- NOUVEAUX CONFETTIS EXCLUSIFS 2027 (6 ANIMATIONS DIFFÉRENTES) ---
     function triggerUniqueConfetti2027(day) {
         if (typeof confetti !== 'function') return;
 
         const duration = 9 * 1000;
         const animationEnd = Date.now() + duration;
 
-        // Salve initiale spectaculaire dès l'ouverture
         confetti({
             zIndex: 999999,
             particleCount: 90,
@@ -780,7 +932,6 @@
 
             switch (day % 6) {
                 case 1:
-                    // Pluie d'étoiles d'or et turquoise depuis le haut
                     confetti({
                         ...defaultOptions,
                         particleCount: 16,
@@ -794,12 +945,10 @@
                     });
                     break;
                 case 2:
-                    // Double canon croisé Aurore Boréale
                     confetti({ ...defaultOptions, particleCount: 14, angle: 55, spread: 65, origin: { x: 0, y: 0.75 }, colors: ['#00f5d4', '#3b82f6', '#ffd700'] });
                     confetti({ ...defaultOptions, particleCount: 14, angle: 125, spread: 65, origin: { x: 1, y: 0.75 }, colors: ['#a855f7', '#ffd700', '#ffffff'] });
                     break;
                 case 3:
-                    // Feux d'artifice polaires aléatoires
                     confetti({
                         ...defaultOptions,
                         particleCount: 28,
@@ -811,7 +960,6 @@
                     });
                     break;
                 case 4:
-                    // Fontaines royales or & saphir
                     confetti({
                         ...defaultOptions,
                         particleCount: 22,
@@ -823,7 +971,6 @@
                     });
                     break;
                 case 5:
-                    // Tourbillon d'étoiles et cercles scintillants
                     confetti({
                         ...defaultOptions,
                         particleCount: 18,
@@ -835,7 +982,6 @@
                     });
                     break;
                 case 0:
-                    // Bouquet final impérial (gauche + centre + droite)
                     confetti({ ...defaultOptions, particleCount: 12, angle: 70, spread: 50, origin: { x: 0.1, y: 0.8 }, colors: ['#ffd700', '#ffffff'] });
                     confetti({ ...defaultOptions, particleCount: 12, angle: 110, spread: 50, origin: { x: 0.9, y: 0.8 }, colors: ['#00f5d4', '#ffd700'] });
                     break;
@@ -914,7 +1060,6 @@
         }
     });
 
-    // Flocons de neige + poussière d'étoiles dorées
     function initSnow() {
         const canvas = document.getElementById('snow-canvas');
         const ctx = canvas.getContext('2d');
