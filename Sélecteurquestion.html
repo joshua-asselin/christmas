@@ -129,10 +129,14 @@
             background: linear-gradient(135deg, #065f46, #047857);
         }
 
-        /* Badge Difficulté + Live */
+        /* Badge Difficulté + Source + Live */
         .meta-row {
             display: flex; align-items: center; justify-content: space-between;
             margin-bottom: 14px; flex-wrap: wrap; gap: 8px;
+        }
+
+        .meta-left {
+            display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
         }
 
         .badge-diff {
@@ -141,6 +145,14 @@
             border: 1.5px solid #d4af37;
             background: rgba(212, 175, 55, 0.18);
             color: #fde047;
+        }
+
+        .badge-pool {
+            padding: 5px 12px; border-radius: 20px;
+            font-size: 0.78rem; font-weight: 700;
+            border: 1px solid rgba(253, 224, 71, 0.45);
+            background: rgba(41, 14, 2, 0.75);
+            color: #fde68a;
         }
 
         .badge-live {
@@ -458,7 +470,10 @@
 
         <!-- MÉTADONNÉES -->
         <div class="meta-row">
-            <div class="badge-diff" id="display-difficulty">⚔️ Difficulté : —</div>
+            <div class="meta-left">
+                <div class="badge-diff" id="display-difficulty">⚔️ Difficulté : —</div>
+                <div class="badge-pool" id="display-pool-count">📚 Recherche Supabase...</div>
+            </div>
             <div class="badge-live" id="live-sync-status">📡 En direct avec tous les joueurs</div>
         </div>
 
@@ -539,7 +554,7 @@
     // ⚠️ Mets ici le nom exact de ta page de roue (ex: 'roue.html' ou 'wheel.html')
     const WHEEL_PAGE_URL = 'roue.html';
 
-    // Questions de secours intégrées si la table Supabase est encore vide pour un jour donné
+    // Questions de secours intégrées uniquement si la table Supabase est vide pour ce jour
     const FALLBACK_QUESTIONS = [
         { id: -1, day_number: 1, difficulty: 'Facile', question_text: 'De quelle couleur est le nez du renne Rudolphe ?', choice_a: 'Bleu', choice_b: 'Rouge', choice_c: 'Vert', choice_d: 'Doré', correct_choice: 'B' },
         { id: -2, day_number: 16, difficulty: 'Facile', question_text: 'Combien de rennes tirent le traîneau du Père Noël avec Rudolphe ?', choice_a: '6', choice_b: '8', choice_c: '9', choice_d: '12', correct_choice: 'C' },
@@ -555,6 +570,7 @@
     let currentQuestion = null;
     let areChoicesVisible = false;
     let isApplyingRemoteState = false;
+    let hasUrlDayParam = false;
 
     // --- INITIALISATION DU SÉLECTEUR DE JOURS (1 À 25) ---
     function populateDaySelect() {
@@ -573,6 +589,7 @@
 
         if (urlDay >= 1 && urlDay <= 25) {
             selectedDay = urlDay;
+            hasUrlDayParam = true;
         } else if (savedDay >= 1 && savedDay <= 25) {
             selectedDay = savedDay;
         } else {
@@ -595,45 +612,68 @@
         pickRandomQuestion(true);
     }
 
+    // --- NORMALISATION DU TEXTE DE DIFFICULTÉ (évite les soucis de majuscule/espace) ---
+    function normalizeDiff(str) {
+        return (str || '').toString().trim().toLowerCase();
+    }
+
     // --- TIRER UNE QUESTION ALÉATOIRE POUR LE JOUR ET LA DIFFICULTÉ ---
     async function pickRandomQuestion(broadcastToAll = true) {
         resetChoiceStyles();
         document.getElementById('feedback-msg').innerText = "";
+        const poolBadge = document.getElementById('display-pool-count');
+        poolBadge.innerText = "⏳ Chargement Supabase...";
 
         let pool = [];
+        let fromSupabase = false;
 
         if (supabaseClient) {
             try {
-                let query = supabaseClient
+                // On récupère toutes les questions du jour choisi depuis Supabase
+                const { data, error } = await supabaseClient
                     .from('christmas_questions')
                     .select('*')
-                    .eq('day_number', selectedDay);
+                    .eq('day_number', Number(selectedDay));
 
-                if (selectedDifficulty !== 'Toutes') {
-                    query = query.eq('difficulty', selectedDifficulty);
-                }
+                if (error) {
+                    console.error("Erreur Supabase christmas_questions :", error);
+                    poolBadge.innerText = "⚠️ Table Supabase introuvable";
+                } else if (data && data.length > 0) {
+                    // Filtrer par difficulté de façon souple (insensible aux majuscules/espaces)
+                    if (selectedDifficulty === 'Toutes') {
+                        pool = data;
+                    } else {
+                        const targetDiff = normalizeDiff(selectedDifficulty);
+                        pool = data.filter(q => normalizeDiff(q.difficulty) === targetDiff);
+                    }
 
-                const { data, error } = await query;
-                if (!error && data && data.length > 0) {
-                    pool = data;
+                    if (pool.length > 0) {
+                        fromSupabase = true;
+                        poolBadge.innerText = `📚 ${pool.length} question${pool.length > 1 ? 's' : ''} (Supabase)`;
+                    } else {
+                        poolBadge.innerText = `⚠️ 0 question "${selectedDifficulty}" le Jour ${selectedDay}`;
+                    }
+                } else {
+                    poolBadge.innerText = `⚠️ 0 question le Jour ${selectedDay} dans Supabase`;
                 }
             } catch (e) {
                 console.warn("Erreur lecture questions :", e);
+                poolBadge.innerText = "⚠️ Erreur connexion Supabase";
             }
         }
 
         // Si aucune question trouvée dans Supabase pour ce filtre, utiliser le secours
         if (pool.length === 0) {
             pool = FALLBACK_QUESTIONS.filter(q =>
-                q.day_number === selectedDay &&
-                (selectedDifficulty === 'Toutes' || q.difficulty === selectedDifficulty)
+                q.day_number === Number(selectedDay) &&
+                (selectedDifficulty === 'Toutes' || normalizeDiff(q.difficulty) === normalizeDiff(selectedDifficulty))
             );
             if (pool.length === 0) {
                 pool = [{
                     id: -99,
                     day_number: selectedDay,
                     difficulty: selectedDifficulty === 'Toutes' ? 'Facile' : selectedDifficulty,
-                    question_text: `Défi spécial du Jour ${selectedDay} : Quelle est la magie la plus précieuse de Noël ?`,
+                    question_text: `Défi spécial du Jour ${selectedDay} (${selectedDifficulty}) : Quelle est la magie la plus précieuse de Noël ?`,
                     choice_a: 'Le partage et la joie en famille',
                     choice_b: 'La neige éternelle',
                     choice_c: 'Les cloches d’or',
@@ -651,7 +691,7 @@
         const chosen = pool[Math.floor(Math.random() * pool.length)];
         renderQuestion(chosen);
 
-        if (broadcastToAll && !isApplyingRemoteState) {
+        if (broadcastToAll && !isApplyingRemoteState && fromSupabase) {
             await broadcastLiveState(chosen.id);
         }
     }
@@ -702,8 +742,9 @@
         if (!currentQuestion) return;
         const btn = document.getElementById(`choice-${letter}`);
         const feedback = document.getElementById('feedback-msg');
+        const correct = (currentQuestion.correct_choice || '').toString().trim().toUpperCase();
 
-        if (letter === currentQuestion.correct_choice) {
+        if (letter === correct) {
             btn.classList.add('correct');
             feedback.innerText = "";
             ['A', 'B', 'C', 'D'].forEach(l => document.getElementById(`choice-${l}`).disabled = true);
@@ -718,7 +759,6 @@
 
     // --- ANIMATION ULTRA STYLÉE BRAVOOOOOOO ---
     function triggerBravoCelebration() {
-        // Double salve de feux d'artifice et confettis dorés
         if (typeof confetti === 'function') {
             confetti({
                 zIndex: 9999,
@@ -791,6 +831,48 @@
         }
     }
 
+    async function loadInitialLiveStateOrPick() {
+        // Si on arrive depuis la roue avec ?day=X, on tire une question de ce jour et on la diffuse
+        if (hasUrlDayParam) {
+            await pickRandomQuestion(true);
+            return;
+        }
+
+        // Sinon, on vérifie s'il y a déjà une question active en direct dans wheel_live_state
+        try {
+            const { data: state } = await supabaseClient
+                .from('wheel_live_state')
+                .select('*')
+                .eq('id', 1)
+                .single();
+
+            if (state && state.active_question_id) {
+                const { data: qData } = await supabaseClient
+                    .from('christmas_questions')
+                    .select('*')
+                    .eq('id', state.active_question_id)
+                    .single();
+
+                if (qData) {
+                    selectedDay = state.active_day;
+                    selectedDifficulty = state.active_difficulty || 'Toutes';
+                    areChoicesVisible = !!state.show_choices;
+                    document.getElementById('select-day').value = selectedDay;
+                    document.getElementById('select-difficulty').value = selectedDifficulty;
+                    updateTitle();
+                    applyChoicesVisibilityUI();
+                    renderQuestion(qData);
+                    document.getElementById('display-pool-count').innerText = "📚 Synchronisée (Supabase)";
+                    return;
+                }
+            }
+        } catch (e) {
+            console.warn("Lecture état initial :", e);
+        }
+
+        await pickRandomQuestion(true);
+    }
+
     function subscribeToLiveState() {
         if (!supabaseClient) return;
 
@@ -808,8 +890,8 @@
                 isApplyingRemoteState = true;
 
                 selectedDay = state.active_day;
-                selectedDifficulty = state.active_difficulty;
-                areChoicesVisible = state.show_choices;
+                selectedDifficulty = state.active_difficulty || 'Toutes';
+                areChoicesVisible = !!state.show_choices;
 
                 document.getElementById('select-day').value = selectedDay;
                 document.getElementById('select-difficulty').value = selectedDifficulty;
@@ -827,6 +909,7 @@
                         resetChoiceStyles();
                         document.getElementById('feedback-msg').innerText = "";
                         renderQuestion(data);
+                        document.getElementById('display-pool-count').innerText = "📚 Synchronisée (Supabase)";
                     }
                 }
 
@@ -866,7 +949,7 @@
             updateStatusDisplay();
 
             subscribeToLiveState();
-            await pickRandomQuestion(true);
+            await loadInitialLiveStateOrPick();
         } catch (e) {
             console.error(e);
             statusFullText = "🟡 Mode local actif";
