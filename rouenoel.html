@@ -355,6 +355,7 @@
 
         .db-group {
             display: flex; align-items: center; gap: 8px;
+            flex-wrap: wrap;
         }
 
         .db-badge {
@@ -364,7 +365,15 @@
             padding: 7px 16px; border-radius: 25px;
             font-size: 0.8rem; font-weight: 600; color: #fde68a;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
-            transition: all 0.25s ease;
+        }
+
+        .live-badge {
+            background: rgba(6, 78, 59, 0.85);
+            backdrop-filter: blur(8px);
+            border: 1.5px solid #34d399;
+            padding: 7px 14px; border-radius: 25px;
+            font-size: 0.78rem; font-weight: 700; color: #a7f3d0;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
         }
 
         .btn-square-mini {
@@ -529,7 +538,7 @@
     <!-- EN-TÊTE -->
     <div class="header-banner">
         <h1 class="header-title">🎡 LA GRANDE ROUE ROYALE DE NOËL</h1>
-        <div class="header-sub">✦ 25 Cases Enchantées • 4 % de Chance par Numéro • Que le Sort Décide ✦</div>
+        <div class="header-sub">✦ 25 Cases Enchantées • 4 % de Chance par Numéro • Synchronisée en Direct ✦</div>
     </div>
 
     <!-- ROUE CENTRALE STYLE 1600 -->
@@ -589,9 +598,8 @@
     <div class="footer-bar">
         <div class="db-group">
             <div class="db-badge" id="db-status">🔌 Connexion base de données...</div>
-            <button class="btn-square-mini" id="btn-toggle-email" onclick="toggleEmailVisibility()" title="Masquer / Afficher le courriel">
-                🙈
-            </button>
+            <button class="btn-square-mini" id="btn-toggle-email" onclick="toggleEmailVisibility()" title="Masquer / Afficher le courriel">🙈</button>
+            <div class="live-badge" id="live-wheel-status">📡 Roue en direct</div>
         </div>
         <button class="btn-menu" onclick="window.location.href='index.html'">⬅️ RETOUR AU MENU</button>
     </div>
@@ -605,12 +613,12 @@
 
             <div class="result-actions">
                 <button class="btn-res-random-question" id="btn-go-random-question" onclick="goToRandomQuestionPage()">
-                    🎲 QUESTION ALÉATOIRE DU JOUR 16 ➔
+                    🎲 SÉLECTEUR DE QUESTION DU JOUR 16 ➔
                 </button>
                 <button class="btn-res-day-questions" id="btn-go-day-page" onclick="goToDecemberDay()">
                     📖 ACCÉDER AUX QUESTIONS DU JOUR 16 ➔
                 </button>
-                <button class="btn-res-retry" onclick="closeResultOverlay()">
+                <button class="btn-res-retry" onclick="closeResultOverlay(true)">
                     🔄 RETOURNER LA ROUE
                 </button>
             </div>
@@ -630,6 +638,7 @@
     let currentRotation = 0; // En radians
     let landedDay = 16;
     let glintPhase = 0;
+    let wheelRealtimeChannel = null;
 
     const TOTAL_SEGMENTS = 25;
     const ARC_ANGLE = (2 * Math.PI) / TOTAL_SEGMENTS;
@@ -665,8 +674,7 @@
     }
 
     function updateStatusDisplay() {
-        const statusEl = document.getElementById('db-status');
-        statusEl.innerText = isEmailHidden ? '🔒 Courriel masqué' : statusFullText;
+        document.getElementById('db-status').innerText = isEmailHidden ? '🔒 Courriel masqué' : statusFullText;
     }
 
     // --- DESSIN DE LA ROUE ANTIQUE 1600 (1 À 25) ---
@@ -788,27 +796,61 @@
         }
     }, 650);
 
-    // --- LANCEMENT DE LA ROUE (EXACTEMENT 4 % DE CHANCE PAR CASE) ---
+    // --- LANCEMENT DE LA ROUE (EXACTEMENT 4 % DE CHANCE PAR CASE + SYNCHRO EN DIRECT) ---
     function spinWheel() {
         if (isSpinning) return;
-        isSpinning = true;
-
-        document.getElementById('btn-center-spin').disabled = true;
-        document.getElementById('btn-main-spin').disabled = true;
 
         // Tirage équiprobable strict : 1 chance sur 25 = 4.00 % pour chaque nombre de 1 à 25
         const chosenIndex = Math.floor(Math.random() * TOTAL_SEGMENTS); // 0 à 24
+        const randomJitter = (Math.random() - 0.5) * (ARC_ANGLE * 0.65);
+        const extraTurns = 7 + Math.floor(Math.random() * 4);
+
+        const spinPayload = {
+            chosenIndex: chosenIndex,
+            randomJitter: randomJitter,
+            extraTurns: extraTurns,
+            spunBy: currentUserEmail
+        };
+
+        // Diffuser le lancement à tous les joueurs connectés en temps réel
+        if (wheelRealtimeChannel) {
+            wheelRealtimeChannel.send({
+                type: 'broadcast',
+                event: 'spin_wheel',
+                payload: spinPayload
+            });
+        }
+
+        // Lancer l'animation sur notre écran (initiateur = true pour sauvegarder une seule fois)
+        executeWheelAnimation(spinPayload, true);
+    }
+
+    // --- EXÉCUTION DE L'ANIMATION SYNCHRONISÉE SUR TOUS LES ÉCRANS ---
+    function executeWheelAnimation(payload, isInitiator = false) {
+        if (isSpinning) return;
+        isSpinning = true;
+
+        closeResultOverlay(false);
+        document.getElementById('btn-center-spin').disabled = true;
+        document.getElementById('btn-main-spin').disabled = true;
+
+        if (!isInitiator && payload.spunBy) {
+            document.getElementById('live-wheel-status').innerText = `🎡 ${payload.spunBy} fait tourner la roue !`;
+        } else {
+            document.getElementById('live-wheel-status').innerText = `🎡 Tirage en direct...`;
+        }
+
+        const { chosenIndex, randomJitter, extraTurns } = payload;
         landedDay = chosenIndex + 1; // 1 à 25
 
         const segmentCenterOffset = (chosenIndex + 0.5) * ARC_ANGLE;
-        const randomJitter = (Math.random() - 0.5) * (ARC_ANGLE * 0.65);
         const targetNormalized = (2 * Math.PI - segmentCenterOffset + randomJitter) % (2 * Math.PI);
 
         const currentNormalized = ((currentRotation % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
         let deltaAngle = targetNormalized - currentNormalized;
         if (deltaAngle < 0) deltaAngle += 2 * Math.PI;
 
-        const extraSpins = (7 + Math.floor(Math.random() * 4)) * 2 * Math.PI;
+        const extraSpins = extraTurns * 2 * Math.PI;
         const startRotation = currentRotation;
         const finalRotation = startRotation + extraSpins + deltaAngle;
 
@@ -842,7 +884,8 @@
                 isSpinning = false;
                 document.getElementById('btn-center-spin').disabled = false;
                 document.getElementById('btn-main-spin').disabled = false;
-                onWheelFinished(landedDay);
+                document.getElementById('live-wheel-status').innerText = `📡 Roue synchronisée`;
+                onWheelFinished(landedDay, isInitiator);
             }
         }
 
@@ -850,15 +893,17 @@
     }
 
     // --- QUAND LA ROUE S'ARRÊTE SUR UN JOUR ---
-    async function onWheelFinished(day) {
+    async function onWheelFinished(day, isInitiator = false) {
         localStorage.setItem('wheel_last_day', day.toString());
         localStorage.setItem('wheel_last_timestamp', new Date().toISOString());
 
-        await saveSpinToSupabase(day);
+        if (isInitiator) {
+            await saveSpinToSupabase(day);
+        }
 
         document.getElementById('res-title').innerText = `JOUR ${day}`;
         document.getElementById('res-desc').innerText = `La roue s'est arrêtée sur le numéro ${day} ! Que veux-tu faire ?`;
-        document.getElementById('btn-go-random-question').innerText = `🎲 QUESTION ALÉATOIRE DU JOUR ${day} ➔`;
+        document.getElementById('btn-go-random-question').innerText = `🎲 SÉLECTEUR DE QUESTION DU JOUR ${day} ➔`;
         document.getElementById('btn-go-day-page').innerText = `📖 ACCÉDER AUX QUESTIONS DU JOUR ${day} ➔`;
 
         if (typeof confetti === 'function') {
@@ -876,21 +921,44 @@
         }, 350);
     }
 
-    function closeResultOverlay() {
+    function closeResultOverlay(broadcastClose = false) {
         document.getElementById('result-overlay').classList.remove('active');
+        if (broadcastClose && wheelRealtimeChannel) {
+            wheelRealtimeChannel.send({
+                type: 'broadcast',
+                event: 'close_overlay',
+                payload: {}
+            });
+        }
     }
 
-    // Bouton 1 : Vers la page "Question aléatoire du jour X"
+    // Bouton 1 : Vers la page Sélecteurquestion.html avec le jour tiré
     function goToRandomQuestionPage() {
-        window.location.href = `question-aleatoire.html?day=${landedDay}`;
+        const targetUrl = `Sélecteurquestion.html?day=${landedDay}`;
+        if (wheelRealtimeChannel) {
+            wheelRealtimeChannel.send({
+                type: 'broadcast',
+                event: 'navigate_all',
+                payload: { url: targetUrl }
+            });
+        }
+        window.location.href = targetUrl;
     }
 
     // Bouton 2 : Directement vers DecemberX.html (avec D majuscule)
     function goToDecemberDay() {
-        window.location.href = `December${landedDay}.html`;
+        const targetUrl = `December${landedDay}.html`;
+        if (wheelRealtimeChannel) {
+            wheelRealtimeChannel.send({
+                type: 'broadcast',
+                event: 'navigate_all',
+                payload: { url: targetUrl }
+            });
+        }
+        window.location.href = targetUrl;
     }
 
-    // --- CONNEXION & SAUVEGARDE SUPABASE ---
+    // --- CONNEXION, CANAL TEMPS RÉEL & SAUVEGARDE SUPABASE ---
     async function initSupabase() {
         if (!supabaseClient) {
             statusFullText = "⚠️ Mode local (Supabase non chargé)";
@@ -906,6 +974,32 @@
             }
             statusFullText = `🟢 Connecté : ${currentUserEmail}`;
             updateStatusDisplay();
+
+            // Canal temps réel pour synchroniser la roue entre tous les joueurs
+            wheelRealtimeChannel = supabaseClient.channel('royal-christmas-wheel-room', {
+                config: {
+                    broadcast: { self: false }
+                }
+            });
+
+            wheelRealtimeChannel
+                .on('broadcast', { event: 'spin_wheel' }, ({ payload }) => {
+                    executeWheelAnimation(payload, false);
+                })
+                .on('broadcast', { event: 'close_overlay' }, () => {
+                    closeResultOverlay(false);
+                })
+                .on('broadcast', { event: 'navigate_all' }, ({ payload }) => {
+                    if (payload && payload.url) {
+                        window.location.href = payload.url;
+                    }
+                })
+                .subscribe((status) => {
+                    if (status === 'SUBSCRIBED') {
+                        document.getElementById('live-wheel-status').innerText = "📡 Roue en direct (Connectée)";
+                    }
+                });
+
         } catch (e) {
             console.error(e);
             statusFullText = "🟡 Mode local actif";
