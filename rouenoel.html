@@ -55,6 +55,7 @@
             display: flex; flex-direction: column; align-items: center; text-align: center;
             overflow: hidden;
             flex-shrink: 0;
+            transition: all 0.35s ease;
             z-index: 2;
         }
 
@@ -87,6 +88,7 @@
             position: relative;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
             margin: 4px 0;
+            transition: all 0.35s ease;
             z-index: 2;
         }
 
@@ -100,6 +102,7 @@
             filter: blur(18px);
             animation: auraBreath 4.5s ease-in-out infinite alternate;
             pointer-events: none;
+            transition: width 0.35s ease, height 0.35s ease;
             z-index: -1;
         }
 
@@ -121,6 +124,7 @@
                         inset 0 0 22px rgba(0, 0, 0, 0.95);
             border: 4px solid #d4af37;
             display: flex; align-items: center; justify-content: center;
+            transition: width 0.35s cubic-bezier(0.25, 1, 0.5, 1), height 0.35s cubic-bezier(0.25, 1, 0.5, 1), padding 0.35s ease;
             z-index: 3;
         }
 
@@ -153,6 +157,7 @@
             height: 70px;
             z-index: 30;
             pointer-events: none;
+            transition: all 0.35s ease;
             filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.92));
         }
 
@@ -179,6 +184,7 @@
                         0 0 20px rgba(212, 175, 55, 0.4),
                         inset 0 2px 5px rgba(253, 224, 71, 0.35);
             display: flex; align-items: center; justify-content: center;
+            transition: all 0.3s ease;
             z-index: 2;
         }
 
@@ -213,7 +219,7 @@
                         inset 0 3px 8px rgba(255, 255, 255, 0.85);
             z-index: 15;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
-            transition: transform 0.25s ease, box-shadow 0.25s ease;
+            transition: transform 0.25s ease, box-shadow 0.25s ease, width 0.35s ease, height 0.35s ease;
             text-transform: uppercase;
             line-height: 1.1;
         }
@@ -270,6 +276,46 @@
             cursor: not-allowed;
         }
 
+        /* --- MODE GROS PLAN (ROUE AGRANDIE) --- */
+        body.wheel-zoomed .header-banner,
+        body.wheel-zoomed .wheel-pedestal {
+            display: none !important;
+        }
+
+        body.wheel-zoomed .wheel-stage {
+            margin-top: 24px;
+            margin-bottom: 0;
+        }
+
+        body.wheel-zoomed .wheel-aura {
+            width: min(820px, 84vh, 96vw);
+            height: min(820px, 84vh, 96vw);
+        }
+
+        body.wheel-zoomed .wheel-outer-rim {
+            width: min(760px, 78vh, 92vw);
+            height: min(760px, 78vh, 92vw);
+            padding: 22px;
+        }
+
+        body.wheel-zoomed .wheel-pointer-container {
+            width: 78px;
+            height: 90px;
+            top: -38px;
+        }
+
+        body.wheel-zoomed .btn-spin-center {
+            width: min(132px, 15vh);
+            height: min(132px, 15vh);
+            font-size: clamp(0.88rem, 1.6vh, 1.1rem);
+        }
+
+        body.wheel-zoomed .btn-spin-main {
+            margin-top: 10px;
+            padding: 10px 30px;
+            font-size: 0.98rem;
+        }
+
         /* --- BARRE DU BAS --- */
         .footer-bar {
             width: 95%; max-width: 1020px;
@@ -277,7 +323,11 @@
             display: flex; align-items: center; justify-content: space-between;
             flex-wrap: wrap; gap: 10px;
             flex-shrink: 0;
-            z-index: 2;
+            z-index: 20;
+        }
+
+        .footer-actions {
+            display: flex; align-items: center; gap: 10px;
         }
 
         .db-badge {
@@ -288,6 +338,18 @@
             font-size: 0.8rem; font-weight: 600; color: #fde68a;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
         }
+
+        .btn-zoom {
+            padding: 9px 20px; border-radius: 30px;
+            background: linear-gradient(135deg, #065f46, #047857);
+            color: #fffbeb; border: 2px solid #d4af37;
+            font-family: 'Cinzel', serif;
+            font-size: 0.85rem; font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 5px 16px rgba(0, 0, 0, 0.7), 0 0 12px rgba(212, 175, 55, 0.4);
+            transition: all 0.25s ease;
+        }
+        .btn-zoom:hover { transform: translateY(-2px) scale(1.04); background: #059669; }
 
         .btn-menu {
             padding: 9px 24px; border-radius: 30px;
@@ -415,6 +477,11 @@
             .btn-spin-main { padding: 10px 24px; margin-top: 10px; }
             .result-day-number { font-size: 3rem; }
             .btn-res-random-question { font-size: 0.92rem; padding: 14px 16px; }
+            body.wheel-zoomed .wheel-outer-rim {
+                width: min(94vw, 72vh);
+                height: min(94vw, 72vh);
+                padding: 14px;
+            }
         }
     </style>
 </head>
@@ -480,7 +547,10 @@
     <!-- PIED DE PAGE -->
     <div class="footer-bar">
         <div class="db-badge" id="db-status">🔌 Connexion base de données...</div>
-        <button class="btn-menu" onclick="window.location.href='index.html'">⬅️ RETOUR AU MENU</button>
+        <div class="footer-actions">
+            <button class="btn-zoom" id="btn-zoom-wheel" onclick="toggleWheelZoom()">🔍 AGRANDIR LA ROUE</button>
+            <button class="btn-menu" onclick="window.location.href='index.html'">⬅️ RETOUR AU MENU</button>
+        </div>
     </div>
 
     <!-- OVERLAY RÉSULTAT DU TIRAGE -->
@@ -531,6 +601,13 @@
     const canvas = document.getElementById('wheel-canvas');
     const ctx = canvas.getContext('2d');
     const pointerSvg = document.getElementById('wheel-pointer-svg');
+
+    // --- BASCULEMENT GROS PLAN / TAILLE NORMALE DE LA ROUE ---
+    function toggleWheelZoom() {
+        const isZoomed = document.body.classList.toggle('wheel-zoomed');
+        const zoomBtn = document.getElementById('btn-zoom-wheel');
+        zoomBtn.innerText = isZoomed ? '🔽 RÉDUIRE LA ROUE' : '🔍 AGRANDIR LA ROUE';
+    }
 
     // --- DESSIN DE LA ROUE ANTIQUE 1600 (1 À 25) ---
     function drawWheel(rotationAngle = 0) {
