@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎡 La Grande Roue de Noël 1 à 25</title>
+
+    <!-- Supabase SDK & Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Poppins:wght@400;600;700;800&display=swap');
+
+        * { box-sizing: border-box; }
+
+        body, html {
+            margin: 0; padding: 0; min-height: 100vh; width: 100%;
+            display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+            background-image: linear-gradient(135deg, rgba(18, 8, 28, 0.78), rgba(45, 10, 22, 0.72), rgba(8, 32, 24, 0.78)),
+                              url('https://i.postimg.cc/PxR6NvbB/a2781225b39a14644c5673928f1b8f0b.jpg');
+            background-size: cover; background-position: center; background-attachment: fixed;
+            font-family: 'Poppins', sans-serif; overflow-x: hidden; color: #ffffff !important;
+        }
+
+        /* Halo festif en arrière-plan */
+        .festive-glow {
+            position: fixed;
+            top: -15%; left: -15%;
+            width: 130%; height: 130%;
+            background: radial-gradient(circle at 25% 20%, rgba(220, 38, 38, 0.18), transparent 45%),
+                        radial-gradient(circle at 75% 80%, rgba(16, 185, 129, 0.18), transparent 45%),
+                        radial-gradient(circle at 50% 50%, rgba(255, 215, 0, 0.14), transparent 55%);
+            animation: glowPulse 12s ease-in-out infinite alternate;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        @keyframes glowPulse {
+            0% { transform: scale(1) rotate(0deg); }
+            100% { transform: scale(1.06) rotate(3deg); }
+        }
+
+        #snow-canvas {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 10;
+        }
+
+        /* --- EN-TÊTE --- */
+        .header-banner {
+            width: 96%; max-width: 1100px; margin-top: 18px; padding: 14px 28px;
+            background: linear-gradient(135deg, rgba(127, 29, 29, 0.88), rgba(6, 78, 59, 0.88));
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            border-radius: 24px; border: 3px solid #ffd700;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75), 0 0 28px rgba(255, 215, 0, 0.45);
+            display: flex; flex-direction: column; align-items: center; text-align: center;
+            z-index: 2;
+        }
+
+        .header-title {
+            font-family: 'Cinzel', serif; font-size: 2.1rem; font-weight: 900;
+            background: linear-gradient(180deg, #ffffff 25%, #ffd700 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.85));
+            margin: 0; letter-spacing: 1.5px;
+        }
+
+        .header-sub {
+            font-size: 0.92rem; font-weight: 600; color: #fef08a;
+            margin-top: 4px; letter-spacing: 0.5px;
+        }
+
+        /* --- ZONE CENTRALE DE LA ROUE --- */
+        .wheel-stage {
+            position: relative;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            margin: 18px 0;
+            z-index: 2;
+        }
+
+        /* Couronne lumineuse extérieure */
+        .wheel-outer-rim {
+            position: relative;
+            width: 520px; height: 520px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #3b0d11 60%, #7f1d1d 85%, #ffd700 100%);
+            padding: 18px;
+            box-shadow: 0 20px 55px rgba(0, 0, 0, 0.85),
+                        0 0 45px rgba(255, 215, 0, 0.55),
+                        inset 0 0 25px rgba(0, 0, 0, 0.8);
+            border: 4px solid #ffd700;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        /* Pointeur / Aiguille dorée en haut */
+        .wheel-pointer {
+            position: absolute;
+            top: -22px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0; height: 0;
+            border-left: 22px solid transparent;
+            border-right: 22px solid transparent;
+            border-top: 46px solid #ffd700;
+            filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 12px rgba(255, 215, 0, 0.95));
+            z-index: 20;
+            transform-origin: 50% 8px;
+            transition: transform 0.08s ease;
+        }
+
+        .wheel-pointer::after {
+            content: "";
+            position: absolute;
+            top: -48px; left: -10px;
+            width: 20px; height: 20px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #ffffff, #dc2626);
+            border: 2px solid #ffd700;
+        }
+
+        .wheel-pointer.tick {
+            transform: translateX(-50%) rotate(-14deg);
+        }
+
+        #wheel-canvas {
+            width: 100%; height: 100%;
+            border-radius: 50%;
+            display: block;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.65);
+        }
+
+        /* Bouton central TOURNER */
+        .btn-spin-center {
+            position: absolute;
+            width: 104px; height: 104px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #fef08a, #f59e0b 65%, #b45309 100%);
+            border: 4px solid #ffffff;
+            color: #1e1b18;
+            font-family: 'Cinzel', serif;
+            font-size: 1.05rem; font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.8), 0 0 25px rgba(255, 215, 0, 0.85);
+            z-index: 15;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+            text-transform: uppercase;
+            line-height: 1.1;
+        }
+
+        .btn-spin-center:hover:not(:disabled) {
+            transform: scale(1.1);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.9), 0 0 38px rgba(255, 215, 0, 1);
+        }
+
+        .btn-spin-center:disabled {
+            cursor: not-allowed;
+            opacity: 0.85;
+            transform: scale(0.96);
+        }
+
+        /* Grand bouton sous la roue */
+        .btn-spin-main {
+            margin-top: 20px;
+            background: linear-gradient(135deg, #dc2626, #991b1b 50%, #065f46 100%);
+            color: #ffffff !important;
+            border: 3px solid #ffd700;
+            padding: 16px 44px;
+            border-radius: 50px;
+            font-family: 'Cinzel', serif;
+            font-size: 1.25rem; font-weight: 900;
+            letter-spacing: 1.2px;
+            cursor: pointer;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.75), 0 0 24px rgba(255, 215, 0, 0.55);
+            transition: all 0.3s ease;
+        }
+
+        .btn-spin-main:hover:not(:disabled) {
+            transform: translateY(-3px) scale(1.04);
+            box-shadow: 0 14px 34px rgba(0, 0, 0, 0.85), 0 0 35px rgba(255, 215, 0, 0.9);
+        }
+
+        .btn-spin-main:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+
+        /* --- BARRE DU BAS --- */
+        .footer-bar {
+            width: 96%; max-width: 1100px;
+            margin-bottom: 16px;
+            display: flex; align-items: center; justify-content: space-between;
+            flex-wrap: wrap; gap: 12px;
+            z-index: 2;
+        }
+
+        .db-badge {
+            background: rgba(8, 16, 40, 0.85);
+            border: 1.5px solid rgba(255, 215, 0, 0.7);
+            padding: 8px 18px; border-radius: 25px;
+            font-size: 0.82rem; font-weight: 600; color: #a5f3fc;
+        }
+
+        .btn-menu {
+            padding: 11px 28px; border-radius: 30px;
+            background: linear-gradient(135deg, #ffd700, #f59e0b);
+            color: #0b1938; border: 2px solid #ffffff;
+            font-size: 0.95rem; font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+            transition: all 0.25s ease;
+        }
+        .btn-menu:hover { transform: translateY(-2px) scale(1.04); background: #ffe44d; }
+
+        /* --- MODAL DE RÉSULTAT DE LA ROUE --- */
+        .result-overlay {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: radial-gradient(circle at center, rgba(20, 12, 38, 0.82), rgba(4, 8, 20, 0.94));
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.4s ease;
+            z-index: 500;
+        }
+
+        .result-overlay.active {
+            opacity: 1; pointer-events: auto;
+        }
+
+        .result-card {
+            background: linear-gradient(145deg, #1e1024 0%, #3b0d14 50%, #063729 100%);
+            border: 3px solid #ffd700;
+            border-radius: 28px;
+            padding: 36px 32px;
+            max-width: 520px; width: 92%;
+            text-align: center;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.9), 0 0 45px rgba(255, 215, 0, 0.6);
+            transform: scale(0.6) translateY(30px);
+            transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .result-overlay.active .result-card {
+            transform: scale(1) translateY(0);
+        }
+
+        .result-pill {
+            display: inline-block;
+            background: rgba(255, 215, 0, 0.2);
+            border: 1.5px solid #ffd700;
+            color: #ffd700;
+            padding: 6px 18px; border-radius: 30px;
+            font-size: 0.85rem; font-weight: 800; letter-spacing: 1.5px;
+            margin-bottom: 10px;
+        }
+
+        .result-day-number {
+            font-family: 'Cinzel', serif;
+            font-size: 4.4rem; font-weight: 900;
+            background: linear-gradient(180deg, #ffffff 25%, #ffd700 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 22px rgba(255, 215, 0, 0.8));
+            margin: 4px 0; line-height: 1.05;
+        }
+
+        .result-sub {
+            font-size: 1.05rem; font-weight: 600; color: #e2e8f0;
+            margin-bottom: 26px;
+        }
+
+        .result-actions {
+            display: flex; flex-direction: column; gap: 12px;
+        }
+
+        .btn-res-wheel-answer {
+            background: linear-gradient(135deg, #059669, #10b981);
+            color: #ffffff !important;
+            border: 2.5px solid #ffd700;
+            padding: 16px 24px; border-radius: 40px;
+            font-size: 1.08rem; font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(16, 185, 129, 0.45), 0 0 18px rgba(255, 215, 0, 0.5);
+            transition: all 0.25s ease;
+        }
+        .btn-res-wheel-answer:hover { transform: scale(1.04); box-shadow: 0 12px 30px rgba(16, 185, 129, 0.7); }
+
+        .btn-res-day-questions {
+            background: linear-gradient(135deg, #b91c1c, #dc2626);
+            color: #ffffff !important;
+            border: 2.5px solid #ffd700;
+            padding: 15px 24px; border-radius: 40px;
+            font-size: 1.02rem; font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(220, 38, 38, 0.45);
+            transition: all 0.25s ease;
+        }
+        .btn-res-day-questions:hover { transform: scale(1.04); box-shadow: 0 12px 30px rgba(220, 38, 38, 0.7); }
+
+        .btn-res-retry {
+            background: rgba(255, 255, 255, 0.12);
+            color: #fef08a !important;
+            border: 1.5px solid rgba(255, 215, 0, 0.7);
+            padding: 12px 22px; border-radius: 40px;
+            font-size: 0.95rem; font-weight: 700;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            margin-top: 4px;
+        }
+        .btn-res-retry:hover { background: rgba(255, 215, 0, 0.22); transform: scale(1.02); }
+
+        /* --- ADAPTATION MOBILE --- */
+        @media (max-width: 600px) {
+            .header-title { font-size: 1.35rem; }
+            .wheel-outer-rim { width: 340px; height: 340px; padding: 12px; }
+            .btn-spin-center { width: 76px; height: 76px; font-size: 0.82rem; }
+            .btn-spin-main { font-size: 1.02rem; padding: 14px 28px; }
+            .result-day-number { font-size: 3.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="festive-glow"></div>
+    <canvas id="snow-canvas"></canvas>
+
+    <!-- EN-TÊTE -->
+    <div class="header-banner">
+        <h1 class="header-title">🎡 LA GRANDE ROUE DE NOËL</h1>
+        <div class="header-sub">25 cases magiques • 4 % de chance par jour • Quel défi vas-tu tirer ?</div>
+    </div>
+
+    <!-- ROUE CENTRALE -->
+    <div class="wheel-stage">
+        <div class="wheel-outer-rim">
+            <div class="wheel-pointer" id="wheel-pointer"></div>
+            <canvas id="wheel-canvas" width="900" height="900"></canvas>
+            <button class="btn-spin-center" id="btn-center-spin" onclick="spinWheel()">
+                🎄<br>TOURNER
+            </button>
+        </div>
+
+        <button class="btn-spin-main" id="btn-main-spin" onclick="spinWheel()">
+            ✨ LANCER LA ROUE MAGIQUE ✨
+        </button>
+    </div>
+
+    <!-- PIED DE PAGE -->
+    <div class="footer-bar">
+        <div class="db-badge" id="db-status">🔌 Connexion base de données...</div>
+        <button class="btn-menu" onclick="window.location.href='index.html'">⬅️ RETOUR AU MENU</button>
+    </div>
+
+    <!-- OVERLAY RÉSULTAT DU TIRAGE -->
+    <div class="result-overlay" id="result-overlay">
+        <div class="result-card">
+            <div class="result-pill">🎅 LA ROUE A CHOISI • 4 % DE CHANCE</div>
+            <div class="result-day-number" id="res-title">JOUR 13</div>
+            <div class="result-sub" id="res-desc">Bravo ! Choisis comment tu veux jouer ton tirage du Jour 13 :</div>
+
+            <div class="result-actions">
+                <button class="btn-res-wheel-answer" id="btn-go-wheel-answer" onclick="goToWheelResponse()">
+                    🎯 RÉPONSE DE LA ROUE (FACILE / MOYEN / DIFFICILE) ➔
+                </button>
+                <button class="btn-res-day-questions" id="btn-go-day-page" onclick="goToDecemberDay()">
+                    📖 ACCÉDER AUX QUESTIONS DU JOUR 13 ➔
+                </button>
+                <button class="btn-res-retry" onclick="closeResultOverlay()">
+                    🔄 RETOURNER LA ROUE
+                </button>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // --- CONFIGURATION SUPABASE ---
+    const SUPABASE_URL = 'https://frwxwmynjgzbjwwjxscp.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZyd3h3bXluamd6Ymp3d2p4c2NwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUxNDQ4OTUsImV4cCI6MjEwMDcyMDg5NX0.2Ps0PvrEu0xqyfN1UjAZ2qcPBEZ-ilMYjApi91omQCA';
+    const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+    let currentUserEmail = "guest@local";
+    let isSpinning = false;
+    let currentRotation = 0; // En radians
+    let landedDay = 1;
+
+    const TOTAL_SEGMENTS = 25;
+    const ARC_ANGLE = (2 * Math.PI) / TOTAL_SEGMENTS;
+
+    // Palette de couleurs de Noël alternées pour les 25 tranches
+    const SEGMENT_COLORS = [
+        "#b91c1c", // Rouge Noël
+        "#065f46", // Vert Sapin
+        "#1e3a8a", // Bleu Nuit Polaire
+        "#991b1b", // Rouge Carmin
+        "#047857"  // Vert Émeraude
+    ];
+
+    const canvas = document.getElementById('wheel-canvas');
+    const ctx = canvas.getContext('2d');
+    const pointerEl = document.getElementById('wheel-pointer');
+
+    // --- DESSIN DE LA ROUE 1 À 25 ---
+    function drawWheel(rotationAngle = 0) {
+        const size = canvas.width;
+        const center = size / 2;
+        const radius = center - 12;
+
+        ctx.clearRect(0, 0, size, size);
+
+        // Le pointeur est tout en haut (-Math.PI / 2)
+        const pointerOffset = -Math.PI / 2;
+
+        for (let i = 0; i < TOTAL_SEGMENTS; i++) {
+            const dayNum = i + 1;
+            const startAngle = pointerOffset + rotationAngle + i * ARC_ANGLE;
+            const endAngle = startAngle + ARC_ANGLE;
+
+            // Remplissage du segment
+            ctx.beginPath();
+            ctx.moveTo(center, center);
+            ctx.arc(center, center, radius, startAngle, endAngle);
+            ctx.closePath();
+
+            // Le 25 est mis en valeur en Or Impérial !
+            if (dayNum === 25) {
+                ctx.fillStyle = "#d97706";
+            } else {
+                ctx.fillStyle = SEGMENT_COLORS[i % SEGMENT_COLORS.length];
+            }
+            ctx.fill();
+
+            // Bordure dorée entre chaque case
+            ctx.lineWidth = 3.5;
+            ctx.strokeStyle = "#ffd700";
+            ctx.stroke();
+
+            // Texte du numéro (1 à 25)
+            ctx.save();
+            ctx.translate(center, center);
+            ctx.rotate(startAngle + ARC_ANGLE / 2);
+            ctx.textAlign = "right";
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "900 34px 'Cinzel', serif";
+            ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
+            ctx.shadowBlur = 6;
+            ctx.fillText(dayNum.toString(), radius - 34, 12);
+
+            // Petite étoile décorative près du bord
+            ctx.font = "18px sans-serif";
+            ctx.fillText(dayNum === 25 ? "👑" : "✦", radius - 96, 7);
+            ctx.restore();
+        }
+
+        // Petites ampoules dorées tout autour du cercle extérieur
+        for (let i = 0; i < TOTAL_SEGMENTS; i++) {
+            const bulbAngle = pointerOffset + rotationAngle + i * ARC_ANGLE;
+            const bx = center + Math.cos(bulbAngle) * (radius - 10);
+            const by = center + Math.sin(bulbAngle) * (radius - 10);
+
+            ctx.beginPath();
+            ctx.arc(bx, by, 6, 0, Math.PI * 2);
+            ctx.fillStyle = i % 2 === 0 ? "#fef08a" : "#ffffff";
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = "#b45309";
+            ctx.stroke();
+        }
+    }
+
+    // --- LANCEMENT DE LA ROUE (EXACTEMENT 4 % DE CHANCE PAR CASE) ---
+    function spinWheel() {
+        if (isSpinning) return;
+        isSpinning = true;
+
+        document.getElementById('btn-center-spin').disabled = true;
+        document.getElementById('btn-main-spin').disabled = true;
+
+        // Tirage équiprobable strict : 1 chance sur 25 = 4.00 % pour chaque nombre de 1 à 25
+        const chosenIndex = Math.floor(Math.random() * TOTAL_SEGMENTS); // 0 à 24
+        landedDay = chosenIndex + 1; // 1 à 25
+
+        // Calcul de l'angle cible pour que le centre du segment chosenIndex arrive sous le pointeur en haut
+        const segmentCenterOffset = (chosenIndex + 0.5) * ARC_ANGLE;
+        // Légère variation aléatoire à l'intérieur de la case pour plus de réalisme (sans jamais sortir de la case)
+        const randomJitter = (Math.random() - 0.5) * (ARC_ANGLE * 0.65);
+        const targetNormalized = (2 * Math.PI - segmentCenterOffset + randomJitter) % (2 * Math.PI);
+
+        const currentNormalized = ((currentRotation % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+        let deltaAngle = targetNormalized - currentNormalized;
+        if (deltaAngle < 0) deltaAngle += 2 * Math.PI;
+
+        // Entre 7 et 10 tours complets avant l'arrêt
+        const extraSpins = (7 + Math.floor(Math.random() * 4)) * 2 * Math.PI;
+        const startRotation = currentRotation;
+        const finalRotation = startRotation + extraSpins + deltaAngle;
+
+        const duration = 5200; // 5.2 secondes de rotation fluide
+        const startTime = performance.now();
+        let lastTickIndex = -1;
+
+        function animate(now) {
+            const elapsed = now - startTime;
+            const progress = Math.min(elapsed / duration, 1);
+
+            // Courbe d'accélération puis décélération ultra-réaliste (easeOutQuart)
+            const easeOut = 1 - Math.pow(1 - progress, 4);
+            currentRotation = startRotation + (finalRotation - startRotation) * easeOut;
+
+            drawWheel(currentRotation);
+
+            // Animation du petit tic de l'aiguille à chaque passage de segment
+            const norm = ((2 * Math.PI - (currentRotation % (2 * Math.PI))) % (2 * Math.PI));
+            const currentSeg = Math.floor(norm / ARC_ANGLE);
+            if (currentSeg !== lastTickIndex) {
+                lastTickIndex = currentSeg;
+                pointerEl.classList.add('tick');
+                setTimeout(() => pointerEl.classList.remove('tick'), 55);
+            }
+
+            if (progress < 1) {
+                requestAnimationFrame(animate);
+            } else {
+                currentRotation = finalRotation % (2 * Math.PI);
+                isSpinning = false;
+                document.getElementById('btn-center-spin').disabled = false;
+                document.getElementById('btn-main-spin').disabled = false;
+                onWheelFinished(landedDay);
+            }
+        }
+
+        requestAnimationFrame(animate);
+    }
+
+    // --- QUAND LA ROUE S'ARRÊTE SUR UN JOUR ---
+    async function onWheelFinished(day) {
+        // Sauvegarde locale immédiate pour la page suivante
+        localStorage.setItem('wheel_last_day', day.toString());
+        localStorage.setItem('wheel_last_timestamp', new Date().toISOString());
+
+        // Sauvegarde dans la base de données Supabase
+        await saveSpinToSupabase(day);
+
+        // Mise à jour des textes et boutons de la fenêtre de résultat
+        document.getElementById('res-title').innerText = `JOUR ${day}`;
+        document.getElementById('res-desc').innerText = `La roue s'est arrêtée sur le numéro ${day} ! Que veux-tu faire ?`;
+        document.getElementById('btn-go-wheel-answer').innerText = `🎯 RÉPONSE DE LA ROUE (JOUR ${day}) ➔`;
+        document.getElementById('btn-go-day-page').innerText = `📖 ACCÉDER AUX QUESTIONS DU JOUR ${day} ➔`;
+
+        // Confettis festifs
+        if (typeof confetti === 'function') {
+            confetti({
+                zIndex: 9999,
+                particleCount: 110,
+                spread: 115,
+                origin: { y: 0.55 },
+                colors: ['#ffd700', '#dc2626', '#10b981', '#ffffff']
+            });
+        }
+
+        setTimeout(() => {
+            document.getElementById('result-overlay').classList.add('active');
+        }, 350);
+    }
+
+    function closeResultOverlay() {
+        document.getElementById('result-overlay').classList.remove('active');
+    }
+
+    // Bouton 1 : Vers l'UI "Réponse de la roue" (où l'on choisira Facile / Moyen / Difficile du jour tiré)
+    function goToWheelResponse() {
+        window.location.href = `reponse-roue.html?day=${landedDay}`;
+    }
+
+    // Bouton 2 : Directement vers decemberX.html (ex: december13.html)
+    function goToDecemberDay() {
+        window.location.href = `december${landedDay}.html`;
+    }
+
+    // --- CONNEXION & SAUVEGARDE SUPABASE ---
+    async function initSupabase() {
+        const statusEl = document.getElementById('db-status');
+        if (!supabaseClient) {
+            statusEl.innerText = "⚠️ Mode local (Supabase non chargé)";
+            return;
+        }
+        try {
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            if (session && session.user) {
+                currentUserEmail = session.user.email.toLowerCase();
+            } else {
+                currentUserEmail = localStorage.getItem('last_active_email') || "guest@local";
+            }
+            statusEl.innerText = `🟢 Connecté : ${currentUserEmail}`;
+        } catch (e) {
+            console.error(e);
+            statusEl.innerText = "🟡 Mode local actif";
+        }
+    }
+
+    async function saveSpinToSupabase(day) {
+        if (!supabaseClient) return;
+        try {
+            await supabaseClient
+                .from('wheel_spins')
+                .insert({
+                    email: currentUserEmail,
+                    rolled_day: day,
+                    spun_at: new Date().toISOString()
+                });
+        } catch (e) {
+            console.warn("Enregistrement wheel_spins :", e);
+        }
+    }
+
+    // --- NEIGE ET ÉTOILES DORÉES ---
+    function initSnow() {
+        const snowCanvas = document.getElementById('snow-canvas');
+        const sCtx = snowCanvas.getContext('2d');
+
+        function resize() {
+            snowCanvas.width = window.innerWidth;
+            snowCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        const flakes = Array.from({ length: 85 }, (_, idx) => ({
+            x: Math.random() * snowCanvas.width,
+            y: Math.random() * snowCanvas.height,
+            r: Math.random() * 3 + 1,
+            d: Math.random() * 1 + 0.5,
+            gold: idx % 4 === 0
+        }));
+
+        function draw() {
+            sCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+            for (let f of flakes) {
+                sCtx.beginPath();
+                sCtx.fillStyle = f.gold ? "rgba(255, 215, 0, 0.85)" : "rgba(255, 255, 255, 0.85)";
+                sCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2, true);
+                sCtx.fill();
+            }
+            for (let f of flakes) {
+                f.y += Math.cos(f.d) + 1 + f.r / 2;
+                f.x += Math.sin(f.d) * 0.6;
+                if (f.y > snowCanvas.height) {
+                    f.y = -10;
+                    f.x = Math.random() * snowCanvas.width;
+                }
+            }
+            requestAnimationFrame(draw);
+        }
+        draw();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+        drawWheel(0);
+        initSupabase();
+        initSnow();
+    });
+</script>
+</body>
+</html>
