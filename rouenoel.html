@@ -16,12 +16,13 @@
         * { box-sizing: border-box; }
 
         body, html {
-            margin: 0; padding: 0; min-height: 100vh; width: 100%;
+            margin: 0; padding: 0; height: 100vh; width: 100vw;
+            overflow: hidden;
             display: flex; flex-direction: column; align-items: center; justify-content: space-between;
             background-image: linear-gradient(180deg, rgba(24, 10, 8, 0.52) 0%, rgba(18, 8, 12, 0.45) 50%, rgba(12, 6, 10, 0.72) 100%),
                               url('https://i.postimg.cc/6qHQVtYz/Joyeux-Noe-l-au-coucher-du-soleil.png');
             background-size: cover; background-position: center; background-attachment: fixed;
-            font-family: 'Poppins', sans-serif; overflow-x: hidden; color: #fffbeb !important;
+            font-family: 'Poppins', sans-serif; color: #fffbeb !important;
         }
 
         /* Lueur chaude dorée façon lanterne d'époque */
@@ -43,16 +44,17 @@
         /* --- EN-TÊTE STYLE GRAVURE ANCIENNE 1600 --- */
         .header-banner {
             position: relative;
-            width: 95%; max-width: 1060px; margin-top: 16px; padding: 15px 30px;
+            width: 95%; max-width: 1020px; margin-top: 10px; padding: 10px 24px;
             background: linear-gradient(135deg, rgba(58, 14, 14, 0.88), rgba(28, 14, 10, 0.90), rgba(14, 46, 34, 0.88));
             backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-            border-radius: 22px;
-            border: 3px solid #d4af37;
-            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.8),
-                        0 0 28px rgba(212, 175, 55, 0.4),
-                        inset 0 0 20px rgba(212, 175, 55, 0.22);
+            border-radius: 20px;
+            border: 2.5px solid #d4af37;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.8),
+                        0 0 24px rgba(212, 175, 55, 0.4),
+                        inset 0 0 16px rgba(212, 175, 55, 0.22);
             display: flex; flex-direction: column; align-items: center; text-align: center;
             overflow: hidden;
+            flex-shrink: 0;
             z-index: 2;
         }
 
@@ -60,23 +62,23 @@
             content: "";
             position: absolute; inset: 4px;
             border: 1px solid rgba(253, 224, 71, 0.35);
-            border-radius: 17px;
+            border-radius: 15px;
             pointer-events: none;
         }
 
         .header-title {
             font-family: 'Cinzel Decorative', 'Cinzel', serif;
-            font-size: 2.15rem; font-weight: 900;
+            font-size: clamp(1.25rem, 2.6vh, 1.85rem); font-weight: 900;
             background: linear-gradient(180deg, #fffbeb 15%, #fde047 60%, #b45309 100%);
             -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-            filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.95));
-            margin: 0; letter-spacing: 2px;
+            filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.95));
+            margin: 0; letter-spacing: 1.5px;
         }
 
         .header-sub {
             font-family: 'Cinzel', serif;
-            font-size: 0.9rem; font-weight: 700; color: #fde68a;
-            margin-top: 5px; letter-spacing: 1px;
+            font-size: clamp(0.72rem, 1.35vh, 0.85rem); font-weight: 700; color: #fde68a;
+            margin-top: 3px; letter-spacing: 0.8px;
             text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
         }
 
@@ -84,17 +86,18 @@
         .wheel-stage {
             position: relative;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
-            margin: 24px 0 14px 0;
+            margin: 4px 0;
             z-index: 2;
         }
 
         /* Halo doré chaud derrière la roue */
         .wheel-aura {
             position: absolute;
-            width: 575px; height: 575px;
+            width: min(470px, 55vh, 92vw);
+            height: min(470px, 55vh, 92vw);
             border-radius: 50%;
             background: radial-gradient(circle, rgba(251, 191, 36, 0.38) 0%, rgba(185, 28, 28, 0.2) 48%, transparent 72%);
-            filter: blur(20px);
+            filter: blur(18px);
             animation: auraBreath 4.5s ease-in-out infinite alternate;
             pointer-events: none;
             z-index: -1;
@@ -108,14 +111,15 @@
         /* Couronne extérieure en bois d'acajou sculpté et laiton doré */
         .wheel-outer-rim {
             position: relative;
-            width: 530px; height: 530px;
+            width: min(430px, 50vh, 84vw);
+            height: min(430px, 50vh, 84vw);
             border-radius: 50%;
             background: radial-gradient(circle, #451a03 65%, #78350f 82%, #290e02 100%);
-            padding: 22px;
-            box-shadow: 0 28px 65px rgba(0, 0, 0, 0.92),
-                        0 0 48px rgba(212, 175, 55, 0.55),
-                        inset 0 0 25px rgba(0, 0, 0, 0.95);
-            border: 5px solid #d4af37;
+            padding: 16px;
+            box-shadow: 0 22px 52px rgba(0, 0, 0, 0.92),
+                        0 0 40px rgba(212, 175, 55, 0.55),
+                        inset 0 0 22px rgba(0, 0, 0, 0.95);
+            border: 4px solid #d4af37;
             display: flex; align-items: center; justify-content: center;
             z-index: 3;
         }
@@ -124,32 +128,32 @@
         .wheel-outer-rim::before {
             content: "";
             position: absolute;
-            inset: 7px;
+            inset: 5px;
             border-radius: 50%;
-            border: 2px dashed rgba(253, 224, 71, 0.65);
+            border: 1.5px dashed rgba(253, 224, 71, 0.65);
             pointer-events: none;
         }
 
         .wheel-inner-ring {
             width: 100%; height: 100%;
             border-radius: 50%;
-            padding: 5px;
+            padding: 4px;
             background: linear-gradient(135deg, #fde047, #92400e, #fde047);
-            box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.95), 0 0 15px rgba(0, 0, 0, 0.8);
+            box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.95), 0 0 12px rgba(0, 0, 0, 0.8);
             display: flex; align-items: center; justify-content: center;
         }
 
-        /* --- NOUVELLE AIGUILLE EN LAITON FORGÉ & RUBIS (STYLE 1600) --- */
+        /* --- AIGUILLE EN LAITON FORGÉ & RUBIS (STYLE 1600) --- */
         .wheel-pointer-container {
             position: absolute;
-            top: -38px;
+            top: -30px;
             left: 50%;
             transform: translateX(-50%);
-            width: 74px;
-            height: 86px;
+            width: 60px;
+            height: 70px;
             z-index: 30;
             pointer-events: none;
-            filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.92));
+            filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.92));
         }
 
         .wheel-pointer-svg {
@@ -166,22 +170,22 @@
         /* Socle / Piédestal en bois sculpté et laiton sous la roue */
         .wheel-pedestal {
             position: relative;
-            width: 280px; height: 46px;
-            margin-top: -18px;
+            width: 225px; height: 36px;
+            margin-top: -14px;
             background: linear-gradient(180deg, #5c2409 0%, #3b1404 55%, #1f0902 100%);
-            border: 3px solid #d4af37;
-            border-radius: 12px 12px 28px 28px;
-            box-shadow: 0 16px 34px rgba(0, 0, 0, 0.92),
-                        0 0 24px rgba(212, 175, 55, 0.4),
-                        inset 0 2px 6px rgba(253, 224, 71, 0.35);
+            border: 2.5px solid #d4af37;
+            border-radius: 10px 10px 24px 24px;
+            box-shadow: 0 12px 26px rgba(0, 0, 0, 0.92),
+                        0 0 20px rgba(212, 175, 55, 0.4),
+                        inset 0 2px 5px rgba(253, 224, 71, 0.35);
             display: flex; align-items: center; justify-content: center;
             z-index: 2;
         }
 
         .wheel-pedestal span {
             font-family: 'Cinzel Decorative', 'Cinzel', serif;
-            font-size: 0.82rem; font-weight: 900;
-            letter-spacing: 2px; color: #fde047;
+            font-size: 0.72rem; font-weight: 900;
+            letter-spacing: 1.6px; color: #fde047;
             text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
         }
 
@@ -194,30 +198,31 @@
         /* Médaillon central en or antique */
         .btn-spin-center {
             position: absolute;
-            width: 118px; height: 118px;
+            width: min(96px, 11.5vh);
+            height: min(96px, 11.5vh);
             border-radius: 50%;
             background: radial-gradient(circle at 32% 28%, #fffbeb 0%, #fde047 32%, #d97706 72%, #78350f 100%);
-            border: 4px solid #fffbeb;
+            border: 3px solid #fffbeb;
             color: #290e02;
             font-family: 'Cinzel Decorative', 'Cinzel', serif;
-            font-size: 0.98rem; font-weight: 900;
+            font-size: clamp(0.72rem, 1.3vh, 0.88rem); font-weight: 900;
             cursor: pointer;
-            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.9),
-                        0 0 32px rgba(253, 224, 71, 0.9),
-                        inset 0 0 0 4px #92400e,
-                        inset 0 4px 10px rgba(255, 255, 255, 0.85);
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.9),
+                        0 0 26px rgba(253, 224, 71, 0.9),
+                        inset 0 0 0 3px #92400e,
+                        inset 0 3px 8px rgba(255, 255, 255, 0.85);
             z-index: 15;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
             transition: transform 0.25s ease, box-shadow 0.25s ease;
             text-transform: uppercase;
-            line-height: 1.15;
+            line-height: 1.1;
         }
 
         .btn-spin-center:hover:not(:disabled) {
             transform: scale(1.09);
-            box-shadow: 0 16px 38px rgba(0, 0, 0, 0.95),
-                        0 0 46px rgba(253, 224, 71, 1),
-                        inset 0 0 0 4px #92400e;
+            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.95),
+                        0 0 40px rgba(253, 224, 71, 1),
+                        inset 0 0 0 3px #92400e;
         }
 
         .btn-spin-center:disabled {
@@ -230,19 +235,19 @@
         .btn-spin-main {
             position: relative;
             overflow: hidden;
-            margin-top: 18px;
+            margin-top: 12px;
             background: linear-gradient(135deg, #881337 0%, #991b1b 48%, #064e3b 100%);
             color: #fffbeb !important;
-            border: 3px solid #d4af37;
-            padding: 16px 46px;
+            border: 2.5px solid #d4af37;
+            padding: 12px 36px;
             border-radius: 50px;
             font-family: 'Cinzel', serif;
-            font-size: 1.2rem; font-weight: 900;
-            letter-spacing: 1.4px;
+            font-size: clamp(0.92rem, 1.7vh, 1.1rem); font-weight: 900;
+            letter-spacing: 1.2px;
             cursor: pointer;
-            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.85),
-                        0 0 26px rgba(212, 175, 55, 0.55),
-                        inset 0 0 14px rgba(253, 224, 71, 0.25);
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.85),
+                        0 0 22px rgba(212, 175, 55, 0.55),
+                        inset 0 0 12px rgba(253, 224, 71, 0.25);
             transition: all 0.3s ease;
         }
 
@@ -256,8 +261,8 @@
         .btn-spin-main:hover:not(:disabled)::before { left: 135%; }
 
         .btn-spin-main:hover:not(:disabled) {
-            transform: translateY(-3px) scale(1.04);
-            box-shadow: 0 18px 38px rgba(0, 0, 0, 0.92), 0 0 38px rgba(253, 224, 71, 0.9);
+            transform: translateY(-2px) scale(1.04);
+            box-shadow: 0 14px 30px rgba(0, 0, 0, 0.92), 0 0 34px rgba(253, 224, 71, 0.9);
         }
 
         .btn-spin-main:disabled {
@@ -267,10 +272,11 @@
 
         /* --- BARRE DU BAS --- */
         .footer-bar {
-            width: 95%; max-width: 1060px;
-            margin-bottom: 16px;
+            width: 95%; max-width: 1020px;
+            margin-bottom: 10px;
             display: flex; align-items: center; justify-content: space-between;
-            flex-wrap: wrap; gap: 12px;
+            flex-wrap: wrap; gap: 10px;
+            flex-shrink: 0;
             z-index: 2;
         }
 
@@ -278,19 +284,19 @@
             background: rgba(28, 14, 10, 0.86);
             backdrop-filter: blur(8px);
             border: 1.5px solid rgba(212, 175, 55, 0.75);
-            padding: 9px 20px; border-radius: 25px;
-            font-size: 0.84rem; font-weight: 600; color: #fde68a;
-            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+            padding: 7px 16px; border-radius: 25px;
+            font-size: 0.8rem; font-weight: 600; color: #fde68a;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
         }
 
         .btn-menu {
-            padding: 12px 30px; border-radius: 30px;
+            padding: 9px 24px; border-radius: 30px;
             background: linear-gradient(135deg, #fde047, #d97706);
             color: #290e02; border: 2px solid #fffbeb;
             font-family: 'Cinzel', serif;
-            font-size: 0.95rem; font-weight: 900;
+            font-size: 0.86rem; font-weight: 900;
             cursor: pointer;
-            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.7), 0 0 15px rgba(212, 175, 55, 0.4);
+            box-shadow: 0 5px 16px rgba(0, 0, 0, 0.7), 0 0 12px rgba(212, 175, 55, 0.4);
             transition: all 0.25s ease;
         }
         .btn-menu:hover { transform: translateY(-2px) scale(1.04); background: #fef08a; }
@@ -314,9 +320,9 @@
             position: relative;
             background: linear-gradient(155deg, #2b0d12 0%, #451015 48%, #063326 100%);
             border: 3px solid #d4af37;
-            border-radius: 30px;
-            padding: 38px 32px;
-            max-width: 530px; width: 92%;
+            border-radius: 28px;
+            padding: 32px 28px;
+            max-width: 510px; width: 92%;
             text-align: center;
             box-shadow: 0 28px 65px rgba(0, 0, 0, 0.94),
                         0 0 50px rgba(212, 175, 55, 0.65),
@@ -334,15 +340,15 @@
             background: rgba(212, 175, 55, 0.2);
             border: 1.5px solid #d4af37;
             color: #fde047;
-            padding: 6px 20px; border-radius: 30px;
-            font-size: 0.86rem; font-weight: 800; letter-spacing: 1.5px;
-            margin-bottom: 10px;
+            padding: 5px 18px; border-radius: 30px;
+            font-size: 0.82rem; font-weight: 800; letter-spacing: 1.4px;
+            margin-bottom: 8px;
             box-shadow: 0 0 15px rgba(212, 175, 55, 0.35);
         }
 
         .result-day-number {
             font-family: 'Cinzel Decorative', 'Cinzel', serif;
-            font-size: 4.5rem; font-weight: 900;
+            font-size: 4rem; font-weight: 900;
             background: linear-gradient(180deg, #fffbeb 20%, #fde047 65%, #d97706 100%);
             -webkit-background-clip: text; -webkit-text-fill-color: transparent;
             filter: drop-shadow(0 0 24px rgba(212, 175, 55, 0.85));
@@ -350,20 +356,20 @@
         }
 
         .result-sub {
-            font-size: 1.05rem; font-weight: 600; color: #fef3c7;
-            margin-bottom: 28px;
+            font-size: 1rem; font-weight: 600; color: #fef3c7;
+            margin-bottom: 24px;
         }
 
         .result-actions {
-            display: flex; flex-direction: column; gap: 13px;
+            display: flex; flex-direction: column; gap: 12px;
         }
 
         .btn-res-random-question {
             background: linear-gradient(135deg, #065f46, #059669);
             color: #ffffff !important;
             border: 2.5px solid #d4af37;
-            padding: 17px 24px; border-radius: 40px;
-            font-size: 1.08rem; font-weight: 800;
+            padding: 15px 22px; border-radius: 40px;
+            font-size: 1.04rem; font-weight: 800;
             letter-spacing: 0.4px;
             cursor: pointer;
             box-shadow: 0 10px 26px rgba(5, 150, 105, 0.5), 0 0 20px rgba(212, 175, 55, 0.55);
@@ -378,8 +384,8 @@
             background: linear-gradient(135deg, #991b1b, #b91c1c);
             color: #ffffff !important;
             border: 2.5px solid #d4af37;
-            padding: 15px 24px; border-radius: 40px;
-            font-size: 1.02rem; font-weight: 800;
+            padding: 14px 22px; border-radius: 40px;
+            font-size: 0.98rem; font-weight: 800;
             cursor: pointer;
             box-shadow: 0 8px 24px rgba(185, 28, 28, 0.5);
             transition: all 0.25s ease;
@@ -393,25 +399,22 @@
             background: rgba(255, 251, 235, 0.12);
             color: #fde68a !important;
             border: 1.5px solid rgba(212, 175, 55, 0.75);
-            padding: 12px 22px; border-radius: 40px;
-            font-size: 0.95rem; font-weight: 700;
+            padding: 11px 20px; border-radius: 40px;
+            font-size: 0.92rem; font-weight: 700;
             cursor: pointer;
             transition: all 0.25s ease;
-            margin-top: 4px;
+            margin-top: 2px;
         }
         .btn-res-retry:hover { background: rgba(212, 175, 55, 0.24); transform: scale(1.02); }
 
         /* --- ADAPTATION MOBILE --- */
         @media (max-width: 600px) {
-            .header-title { font-size: 1.35rem; }
-            .wheel-aura { width: 360px; height: 360px; }
-            .wheel-outer-rim { width: 345px; height: 345px; padding: 14px; }
-            .wheel-pointer-container { width: 54px; height: 64px; top: -28px; }
-            .wheel-pedestal { width: 195px; height: 36px; }
-            .btn-spin-center { width: 82px; height: 82px; font-size: 0.8rem; }
-            .btn-spin-main { font-size: 1rem; padding: 14px 26px; }
-            .result-day-number { font-size: 3.2rem; }
-            .btn-res-random-question { font-size: 0.95rem; padding: 15px 18px; }
+            .wheel-outer-rim { padding: 12px; }
+            .wheel-pointer-container { width: 48px; height: 56px; top: -24px; }
+            .wheel-pedestal { width: 175px; height: 30px; }
+            .btn-spin-main { padding: 10px 24px; margin-top: 10px; }
+            .result-day-number { font-size: 3rem; }
+            .btn-res-random-question { font-size: 0.92rem; padding: 14px 16px; }
         }
     </style>
 </head>
@@ -745,9 +748,9 @@
         window.location.href = `question-aleatoire.html?day=${landedDay}`;
     }
 
-    // Bouton 2 : Directement vers decemberX.html
+    // Bouton 2 : Directement vers DecemberX.html (avec D majuscule)
     function goToDecemberDay() {
-        window.location.href = `december${landedDay}.html`;
+        window.location.href = `December${landedDay}.html`;
     }
 
     // --- CONNEXION & SAUVEGARDE SUPABASE ---
