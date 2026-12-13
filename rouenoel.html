@@ -25,7 +25,6 @@
             font-family: 'Poppins', sans-serif; color: #fffbeb !important;
         }
 
-        /* Lueur chaude dorée façon lanterne d'époque */
         .festive-glow {
             position: fixed;
             top: 0; left: 0;
@@ -41,7 +40,6 @@
             pointer-events: none; z-index: 10;
         }
 
-        /* --- EN-TÊTE STYLE GRAVURE ANCIENNE 1600 --- */
         .header-banner {
             position: relative;
             width: 95%; max-width: 1020px; margin-top: 10px; padding: 10px 24px;
@@ -83,7 +81,6 @@
             text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
         }
 
-        /* --- SCÈNE DE LA ROUE ANTIQUE --- */
         .wheel-stage {
             position: relative;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -92,7 +89,6 @@
             z-index: 2;
         }
 
-        /* Petit bouton carré à côté de la roue pour agrandir / réduire */
         .btn-zoom-square {
             position: absolute;
             top: 4px;
@@ -119,7 +115,6 @@
             box-shadow: 0 8px 20px rgba(0, 0, 0, 0.95), 0 0 20px rgba(253, 224, 71, 0.85);
         }
 
-        /* Halo doré chaud derrière la roue */
         .wheel-aura {
             position: absolute;
             width: min(450px, 52vh, 92vw);
@@ -138,7 +133,6 @@
             100% { transform: scale(1.04); opacity: 1; }
         }
 
-        /* Couronne extérieure en bois d'acajou sculpté et laiton doré */
         .wheel-outer-rim {
             position: relative;
             width: min(410px, 47vh, 84vw);
@@ -173,7 +167,6 @@
             display: flex; align-items: center; justify-content: center;
         }
 
-        /* --- AIGUILLE EN LAITON FORGÉ & RUBIS --- */
         .wheel-pointer-container {
             position: absolute;
             top: -30px;
@@ -198,7 +191,6 @@
             transform: rotate(-22deg);
         }
 
-        /* Socle / Piédestal en bois sculpté et laiton sous la roue */
         .wheel-pedestal {
             position: relative;
             width: 225px; height: 34px;
@@ -227,7 +219,6 @@
             display: block;
         }
 
-        /* Médaillon central en or antique */
         .btn-spin-center {
             position: absolute;
             width: min(92px, 11vh);
@@ -263,7 +254,6 @@
             transform: scale(0.96);
         }
 
-        /* Grand bouton sous la roue */
         .btn-spin-main {
             position: relative;
             overflow: hidden;
@@ -302,7 +292,6 @@
             cursor: not-allowed;
         }
 
-        /* --- INDICATEUR : QUI A TOURNÉ LA ROUE --- */
         .last-spinner-pill {
             margin-top: 8px;
             background: linear-gradient(135deg, rgba(41, 14, 2, 0.92), rgba(69, 26, 3, 0.92));
@@ -330,7 +319,6 @@
             transform: scale(1.04);
         }
 
-        /* --- MODE GROS PLAN (ROUE AGRANDIE) --- */
         body.wheel-zoomed .header-banner,
         body.wheel-zoomed .wheel-pedestal {
             display: none !important;
@@ -370,7 +358,6 @@
             font-size: 0.95rem;
         }
 
-        /* --- BARRE DU BAS --- */
         .footer-bar {
             width: 95%; max-width: 1020px;
             margin-bottom: 10px;
@@ -434,7 +421,6 @@
         }
         .btn-menu:hover { transform: translateY(-2px) scale(1.04); background: #fef08a; }
 
-        /* --- MODAL DE RÉSULTAT & HISTORIQUE --- */
         .result-overlay {
             position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
             background: radial-gradient(circle at center, rgba(32, 12, 14, 0.84), rgba(8, 4, 6, 0.95));
@@ -552,7 +538,6 @@
         }
         .btn-res-retry:hover { background: rgba(212, 175, 55, 0.24); transform: scale(1.02); }
 
-        /* Liste historique des tours */
         .history-list {
             max-height: 280px;
             overflow-y: auto;
@@ -593,7 +578,6 @@
             flex-shrink: 0;
         }
 
-        /* --- ADAPTATION MOBILE --- */
         @media (max-width: 600px) {
             .wheel-outer-rim { padding: 12px; }
             .wheel-pointer-container { width: 48px; height: 56px; top: -24px; }
@@ -623,14 +607,12 @@
 
     <!-- ROUE CENTRALE STYLE 1600 -->
     <div class="wheel-stage">
-        <!-- Petit bouton carré à côté de la roue pour agrandir / réduire -->
         <button class="btn-zoom-square" id="btn-zoom-wheel" onclick="toggleWheelZoom()" title="Agrandir / Réduire la roue">
             🔍
         </button>
 
         <div class="wheel-aura"></div>
         <div class="wheel-outer-rim">
-            <!-- AIGUILLE EN LAITON FORGÉ & RUBIS -->
             <div class="wheel-pointer-container">
                 <svg id="wheel-pointer-svg" class="wheel-pointer-svg" viewBox="0 0 74 86" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <defs>
@@ -669,7 +651,6 @@
             ⚜️ LANCER LA ROUE ROYALE ⚜️
         </button>
 
-        <!-- AFFICHAGE PERMANENT DE QUI A TOURNÉ LA ROUE -->
         <div class="last-spinner-pill" id="last-spinner-banner">
             👑 Aucun tour enregistré pour l'instant
         </div>
@@ -679,7 +660,7 @@
     <div class="footer-bar">
         <div class="db-group">
             <div class="db-badge" id="db-status">🔌 Connexion base de données...</div>
-            <button class="btn-square-mini" id="btn-toggle-email" onclick="toggleEmailVisibility()" title="Masquer / Afficher le courriel">🙈</button>
+            <button class="btn-square-mini" id="btn-toggle-email" onclick="toggleEmailVisibility()" title="Masquer / Afficher le nom">🙈</button>
             <button class="btn-square-mini" onclick="openSpinHistory()" title="Voir l'historique de qui a tourné la roue">📜</button>
             <div class="live-badge" id="live-wheel-status">📡 Roue en direct</div>
         </div>
@@ -708,7 +689,7 @@
         </div>
     </div>
 
-    <!-- OVERLAY HISTORIQUE DES LANCERS (QUI A TOURNÉ LA ROUE) -->
+    <!-- OVERLAY HISTORIQUE DES LANCERS -->
     <div class="result-overlay" id="history-overlay">
         <div class="result-card">
             <div class="result-pill">📜 HISTORIQUE DES TOURS DE ROUE</div>
@@ -722,7 +703,6 @@
     </div>
 
 <script>
-    // --- CONFIGURATION SUPABASE ---
     const SUPABASE_URL = 'https://frwxwmynjgzbjwwjxscp.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZyd3h3bXluamd6Ymp3d2p4c2NwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUxNDQ4OTUsImV4cCI6MjEwMDcyMDg5NX0.2Ps0PvrEu0xqyfN1UjAZ2qcPBEZ-ilMYjApi91omQCA';
     const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
@@ -732,9 +712,10 @@
     let statusFullText = "🔌 Connexion base de données...";
     let isEmailHidden = false;
     let isSpinning = false;
-    let currentRotation = 0; // En radians
+    let currentRotation = 0;
     let landedDay = 16;
     let lastSpinnerName = "";
+    let lastSpinnerEmail = "";
     let glintPhase = 0;
     let wheelRealtimeChannel = null;
 
@@ -753,22 +734,16 @@
     const ctx = canvas.getContext('2d');
     const pointerSvg = document.getElementById('wheel-pointer-svg');
 
-    // --- RÉCUPÉRER UNIQUEMENT LE NOM DE LA PERSONNE (JAMAIS L'ADRESSE COURRIEL) ---
     function formatPlayerLabel(emailOrName) {
         if (!emailOrName || emailOrName === "guest@local") return "Invité";
         const trimmed = String(emailOrName).trim();
-
-        // Si c'est déjà un nom (sans @), on le retourne directement
         if (!trimmed.includes('@')) return trimmed;
 
         const lowerEmail = trimmed.toLowerCase();
-
-        // 1. Si c'est l'utilisateur actuellement connecté et qu'on a son vrai nom Google
         if (lowerEmail === currentUserEmail && currentUserDisplayName && !currentUserDisplayName.includes('@')) {
             return currentUserDisplayName;
         }
 
-        // 2. Chercher dans la liste des noms enregistrés dans index.html (noel_users_list)
         try {
             const usersMap = JSON.parse(localStorage.getItem('noel_users_list') || "{}");
             if (usersMap[lowerEmail] && !usersMap[lowerEmail].includes('@')) {
@@ -776,13 +751,11 @@
             }
         } catch (e) {}
 
-        // 3. Sinon, extraire un joli prénom depuis l'identifiant avant le "@" (ex: "josh.asselin15@..." -> "Josh Asselin")
         const localPart = trimmed.split('@')[0].replace(/[0-9_.-]+/g, ' ').trim();
         if (!localPart) return "Joueur";
         return localPart.replace(/\b\w/g, char => char.toUpperCase());
     }
 
-    // --- BASCULEMENT GROS PLAN / TAILLE NORMALE DE LA ROUE ---
     function toggleWheelZoom() {
         const isZoomed = document.body.classList.toggle('wheel-zoomed');
         const zoomBtn = document.getElementById('btn-zoom-wheel');
@@ -790,7 +763,6 @@
         zoomBtn.title = isZoomed ? 'Réduire la roue' : 'Agrandir la roue';
     }
 
-    // --- MASQUER / AFFICHER LE NOM ---
     function toggleEmailVisibility() {
         isEmailHidden = !isEmailHidden;
         const btn = document.getElementById('btn-toggle-email');
@@ -803,7 +775,6 @@
         document.getElementById('db-status').innerText = isEmailHidden ? '🔒 Nom masqué' : statusFullText;
     }
 
-    // --- DESSIN DE LA ROUE ANTIQUE 1600 (1 À 25) ---
     function drawWheel(rotationAngle = 0) {
         const size = canvas.width;
         const center = size / 2;
@@ -816,7 +787,6 @@
             const dayNum = i + 1;
             const startAngle = pointerOffset + rotationAngle + i * ARC_ANGLE;
             const endAngle = startAngle + ARC_ANGLE;
-
             const style = VINTAGE_SEGMENTS[i % VINTAGE_SEGMENTS.length];
 
             const grad = ctx.createRadialGradient(center, center, 70, center, center, radius);
@@ -874,7 +844,6 @@
             const pinAngle = pointerOffset + rotationAngle + i * ARC_ANGLE;
             const px = center + Math.cos(pinAngle) * (radius - 14);
             const py = center + Math.sin(pinAngle) * (radius - 14);
-
             const isSparkling = (i + glintPhase) % 3 === 0;
 
             ctx.save();
@@ -910,7 +879,6 @@
         }
     }, 650);
 
-    // --- LANCEMENT DE LA ROUE ---
     function spinWheel() {
         if (isSpinning) return;
 
@@ -937,7 +905,6 @@
         executeWheelAnimation(spinPayload, true);
     }
 
-    // --- EXÉCUTION DE L'ANIMATION SYNCHRONISÉE SUR TOUS LES ÉCRANS ---
     function executeWheelAnimation(payload, isInitiator = false) {
         if (isSpinning) return;
         isSpinning = true;
@@ -946,7 +913,9 @@
         document.getElementById('btn-center-spin').disabled = true;
         document.getElementById('btn-main-spin').disabled = true;
 
+        lastSpinnerEmail = (payload.spunByEmail || "").toLowerCase();
         lastSpinnerName = formatPlayerLabel(payload.spunBy || payload.spunByEmail);
+
         const spinnerBanner = document.getElementById('last-spinner-banner');
         spinnerBanner.classList.add('active-spin');
         spinnerBanner.innerHTML = `🎡 Roue tournée en direct par : <strong>${lastSpinnerName}</strong>...`;
@@ -998,24 +967,24 @@
                 document.getElementById('btn-main-spin').disabled = false;
                 spinnerBanner.classList.remove('active-spin');
                 document.getElementById('live-wheel-status').innerText = `📡 Roue synchronisée`;
-                onWheelFinished(landedDay, lastSpinnerName, isInitiator);
+                onWheelFinished(landedDay, lastSpinnerName, lastSpinnerEmail, isInitiator);
             }
         }
 
         requestAnimationFrame(animate);
     }
 
-    // --- QUAND LA ROUE S'ARRÊTE SUR UN JOUR ---
-    async function onWheelFinished(day, spinnerLabel, isInitiator = false) {
+    async function onWheelFinished(day, spinnerLabel, spinnerEmail, isInitiator = false) {
         localStorage.setItem('wheel_last_day', day.toString());
+        localStorage.setItem('wheel_last_spinner_name', spinnerLabel);
+        localStorage.setItem('wheel_last_spinner_email', spinnerEmail || "");
         localStorage.setItem('wheel_last_timestamp', new Date().toISOString());
 
-        // Mettre à jour le bandeau permanent sous la roue avec le NOM uniquement
         document.getElementById('last-spinner-banner').innerHTML =
             `👑 Dernier tour par : <strong>${spinnerLabel}</strong> ➔ <strong>Jour ${day}</strong>`;
 
         if (isInitiator) {
-            await saveSpinToSupabase(day, spinnerLabel);
+            await saveSpinToSupabase(day, spinnerLabel, spinnerEmail);
         }
 
         document.getElementById('res-spinner-owner').innerText = `👑 Roue lancée par : ${spinnerLabel}`;
@@ -1050,7 +1019,6 @@
         }
     }
 
-    // --- HISTORIQUE DES TOURS DE ROUE ---
     async function openSpinHistory() {
         document.getElementById('history-overlay').classList.add('active');
         const container = document.getElementById('history-list-container');
@@ -1074,7 +1042,7 @@
             }
 
             container.innerHTML = data.map(item => {
-                const who = formatPlayerLabel(item.player_name || item.email);
+                const who = formatPlayerLabel(item.email);
                 const dateObj = item.spun_at ? new Date(item.spun_at) : null;
                 const timeStr = dateObj ? dateObj.toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' }) : '';
                 return `
@@ -1096,9 +1064,13 @@
         document.getElementById('history-overlay').classList.remove('active');
     }
 
-    // Bouton 1 : Vers la page Sélecteurquestion.html avec le jour tiré
     function goToRandomQuestionPage() {
-        const targetUrl = `Sélecteurquestion.html?day=${landedDay}`;
+        const params = new URLSearchParams({
+            day: landedDay,
+            spinnerEmail: lastSpinnerEmail || "",
+            spinnerName: lastSpinnerName || ""
+        });
+        const targetUrl = `Sélecteurquestion.html?${params.toString()}`;
         if (wheelRealtimeChannel) {
             wheelRealtimeChannel.send({
                 type: 'broadcast',
@@ -1109,7 +1081,6 @@
         window.location.href = targetUrl;
     }
 
-    // Bouton 2 : Directement vers DecemberX.html
     function goToDecemberDay() {
         const targetUrl = `December${landedDay}.html`;
         if (wheelRealtimeChannel) {
@@ -1122,7 +1093,6 @@
         window.location.href = targetUrl;
     }
 
-    // --- CONNEXION, CANAL TEMPS RÉEL & CHARGEMENT DU DERNIER TOUR ---
     async function initSupabase() {
         if (!supabaseClient) {
             statusFullText = "⚠️ Mode local (Supabase non chargé)";
@@ -1137,7 +1107,6 @@
                 const googleName = metadata.full_name || metadata.name;
                 currentUserDisplayName = googleName ? googleName.trim() : formatPlayerLabel(currentUserEmail);
 
-                // Mémoriser l'association courriel -> nom localement
                 try {
                     const usersMap = JSON.parse(localStorage.getItem('noel_users_list') || "{}");
                     if (currentUserEmail !== "guest@local" && currentUserDisplayName) {
@@ -1153,7 +1122,6 @@
             statusFullText = `🟢 Connecté : ${currentUserDisplayName}`;
             updateStatusDisplay();
 
-            // Charger le tout dernier tour depuis wheel_spins avec le nom de la personne
             try {
                 const { data: lastSpins } = await supabaseClient
                     .from('wheel_spins')
@@ -1163,7 +1131,9 @@
 
                 if (lastSpins && lastSpins.length > 0) {
                     const last = lastSpins[0];
-                    const who = formatPlayerLabel(last.player_name || last.email);
+                    const who = formatPlayerLabel(last.email);
+                    lastSpinnerName = who;
+                    lastSpinnerEmail = (last.player_email || (last.email && last.email.includes('@') ? last.email : "")).toLowerCase();
                     document.getElementById('last-spinner-banner').innerHTML =
                         `👑 Dernier tour par : <strong>${who}</strong> ➔ <strong>Jour ${last.rolled_day}</strong>`;
                 }
@@ -1171,7 +1141,6 @@
                 console.warn("Lecture dernier tour :", err);
             }
 
-            // Canal temps réel pour synchroniser la roue entre tous les joueurs
             wheelRealtimeChannel = supabaseClient.channel('royal-christmas-wheel-room', {
                 config: {
                     broadcast: { self: false }
@@ -1203,14 +1172,14 @@
         }
     }
 
-    async function saveSpinToSupabase(day, spinnerName) {
+    async function saveSpinToSupabase(day, spinnerName, spinnerEmail) {
         if (!supabaseClient) return;
         try {
-            // On enregistre le nom de la personne dans la colonne email (et/ou player_name) pour que tous les appareils voient le nom
             await supabaseClient
                 .from('wheel_spins')
                 .insert({
                     email: spinnerName || currentUserDisplayName,
+                    player_email: spinnerEmail || currentUserEmail,
                     rolled_day: day,
                     spun_at: new Date().toISOString()
                 });
@@ -1219,7 +1188,6 @@
         }
     }
 
-    // --- FLOCONS DE NEIGE & POUSSIÈRE D'OR ---
     function initSnow() {
         const snowCanvas = document.getElementById('snow-canvas');
         const sCtx = snowCanvas.getContext('2d');
