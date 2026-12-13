@@ -78,13 +78,18 @@
             z-index: 10;
         }
 
-        /* Barre de contrôles (Jour, Difficulté, Nouvelle question, Afficher choix) */
+        /* Barre de contrôles (Visible uniquement par l'admin asselinj24@emm.qc.ca) */
         .controls-bar {
-            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+            display: none;
+            flex-wrap: wrap; align-items: center; justify-content: space-between;
             gap: 12px;
             padding-bottom: 18px;
             border-bottom: 1.5px solid rgba(212, 175, 55, 0.35);
             margin-bottom: 20px;
+        }
+
+        .controls-bar.admin-visible {
+            display: flex;
         }
 
         .control-group {
@@ -216,6 +221,14 @@
             border-color: #fde047;
             background: linear-gradient(145deg, rgba(120, 53, 15, 0.95), rgba(69, 26, 3, 0.95));
             box-shadow: 0 8px 22px rgba(253, 224, 71, 0.35);
+        }
+
+        .choice-btn.spectator-mode {
+            cursor: default;
+        }
+        .choice-btn.spectator-mode:hover {
+            transform: none;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.7);
         }
 
         .choice-letter {
@@ -439,13 +452,13 @@
     <!-- EN-TÊTE -->
     <div class="header-banner">
         <h1 class="header-title" id="page-main-title">🎲 QUESTION ROYALE • JOUR 1</h1>
-        <div class="header-sub">✦ Tirée depuis ta base « advent_questions » • Synchronisée en Direct ✦</div>
+        <div class="header-sub" id="header-subtitle">✦ Synchronisée en Direct avec le Maître du Jeu ✦</div>
     </div>
 
     <!-- CONTENEUR QUESTION -->
     <div class="main-container">
-        <!-- CONTRÔLES : JOUR, DIFFICULTÉ, NOUVELLE QUESTION, AFFICHER/CACHER CHOIX -->
-        <div class="controls-bar">
+        <!-- CONTRÔLES : VISIBLES UNIQUEMENT PAR asselinj24@emm.qc.ca -->
+        <div class="controls-bar" id="admin-controls-bar">
             <div class="control-group">
                 <span class="control-label">📅 JOUR :</span>
                 <select id="select-day" class="royal-select" onchange="onDayChange()"></select>
@@ -478,7 +491,7 @@
 
         <!-- QUESTION -->
         <div class="question-box">
-            <p class="question-text" id="question-text">Chargement de tes questions depuis advent_questions...</p>
+            <p class="question-text" id="question-text">Chargement de la question...</p>
         </div>
 
         <!-- CHOIX DE RÉPONSE (MASQUÉS OU AFFICHÉS SELON TON CHOIX) -->
@@ -493,16 +506,16 @@
             <div class="db-badge" id="db-status">🔌 Connexion...</div>
             <button class="btn-square-mini" id="btn-toggle-email" onclick="toggleEmailVisibility()" title="Masquer / Afficher le courriel">🙈</button>
         </div>
-        <button class="btn-menu" onclick="goBackToWheel()">🎡 RETOUR À LA ROUE</button>
+        <button class="btn-menu" onclick="goBackToWheel(true)">🎡 RETOUR À LA ROUE</button>
     </div>
 
-    <!-- OVERLAY ANIMATION ULTRA STYLÉ : BRAVOOOOOOO & 3 BOUTONS CADEAUX -->
+    <!-- OVERLAY ANIMATION ULTRA STYLÉ : BRAVOOOOOOO (ADMIN) & RÉCOMPENSE PARTAGÉE (TOUS) -->
     <div class="bravo-overlay" id="bravo-overlay">
         <div class="bravo-card">
-            <!-- ÉTAPE 1 : BRAVOOOOOOO + LES 3 BOUTONS -->
+            <!-- ÉTAPE 1 : BRAVOOOOOOO + LES 3 BOUTONS (UNIQUEMENT POUR TOI / ADMIN) -->
             <div id="bravo-step-1">
                 <h2 class="bravo-mega-title">🎉 BRAVOOOOOOO ! 🎉</h2>
-                <div class="bravo-subtitle">Bonne réponse ! Choisissez maintenant votre récompense royale :</div>
+                <div class="bravo-subtitle">Bonne réponse ! Choisissez maintenant la récompense à révéler à tous les joueurs :</div>
 
                 <div class="reward-buttons-stack">
                     <button class="btn-reward" onclick="selectReward('🎁 BRAVO ! VOUS POUVEZ CHOISIR UN CADEAU ! 🎁')">
@@ -517,10 +530,10 @@
                 </div>
             </div>
 
-            <!-- ÉTAPE 2 : AFFICHAGE EN TRÈS GROS + RETOUR À LA ROUE -->
+            <!-- ÉTAPE 2 : AFFICHAGE EN TRÈS GROS SUR TON ÉCRAN + TOUS LES AUTRES APPAREILS -->
             <div class="chosen-reward-stage" id="bravo-step-2">
                 <div class="chosen-reward-text" id="chosen-reward-display"></div>
-                <button class="btn-back-wheel-big" onclick="goBackToWheel()">
+                <button class="btn-back-wheel-big" id="btn-overlay-back-wheel" onclick="goBackToWheel(true)">
                     🎡 RETOUR À LA ROUE ➔
                 </button>
             </div>
@@ -528,24 +541,45 @@
     </div>
 
 <script>
-    // --- CONFIGURATION SUPABASE ---
+    // --- CONFIGURATION SUPABASE & MAÎTRE DU JEU ---
     const SUPABASE_URL = 'https://frwxwmynjgzbjwwjxscp.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZyd3h3bXluamd6Ymp3d2p4c2NwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUxNDQ4OTUsImV4cCI6MjEwMDcyMDg5NX0.2Ps0PvrEu0xqyfN1UjAZ2qcPBEZ-ilMYjApi91omQCA';
     const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
-    // ⚠️ Mets ici le nom exact de ta page de roue (ex: 'roue.html' ou 'wheel.html')
+    const MASTER_ADMIN_EMAIL = 'asselinj24@emm.qc.ca';
     const WHEEL_PAGE_URL = 'rouenoel.html';
 
     let currentUserEmail = "guest@local";
     let statusFullText = "🔌 Connexion...";
     let isEmailHidden = false;
 
-    let allAdventQuestions = []; // Toutes tes questions lues depuis advent_questions
+    let allAdventQuestions = [];
     let selectedDay = 1;
     let selectedDifficulty = 'Toutes';
-    let currentQuestion = null; // Format normalisé { id, day, difficulty, text, choices: [{letter, text}], correctLetter }
+    let currentQuestion = null;
     let areChoicesVisible = false;
     let liveChannel = null;
+
+    function isMasterAdmin() {
+        return currentUserEmail.trim().toLowerCase() === MASTER_ADMIN_EMAIL;
+    }
+
+    // --- APPLIQUER LES DROITS D'AFFICHAGE (ADMIN VS JOUEURS) ---
+    function applyRolePermissionsUI() {
+        const controlsBar = document.getElementById('admin-controls-bar');
+        const poolBadge = document.getElementById('display-pool-count');
+        const subtitle = document.getElementById('header-subtitle');
+
+        if (isMasterAdmin()) {
+            controlsBar.classList.add('admin-visible');
+            poolBadge.style.display = 'inline-block';
+            subtitle.innerText = '👑 Mode Maître du Jeu • Contrôle complet';
+        } else {
+            controlsBar.classList.remove('admin-visible');
+            poolBadge.style.display = 'none';
+            subtitle.innerText = '✦ Question en direct présentée par le Maître du Jeu ✦';
+        }
+    }
 
     // --- INITIALISATION DU SÉLECTEUR DE JOURS (1 À 25) ---
     function populateDaySelect() {
@@ -605,7 +639,6 @@
         let choices = [];
         const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
 
-        // Cas 1 : Les choix sont dans un tableau JSON (ex: choices: ["...", "..."] ou options: [...])
         const rawArray = row.choices ?? row.options ?? row.reponses ?? row.answers;
         if (Array.isArray(rawArray) && rawArray.length > 0) {
             rawArray.forEach((item, idx) => {
@@ -615,7 +648,6 @@
                 }
             });
         } else {
-            // Cas 2 : Les choix sont dans des colonnes séparées (choice_a/b/c/d, option_a/b/c/d, a/b/c/d, etc.)
             const candidates = [
                 { letter: 'A', val: row.choice_a ?? row.option_a ?? row.reponse_a ?? row.answer_a ?? row.a },
                 { letter: 'B', val: row.choice_b ?? row.option_b ?? row.reponse_b ?? row.answer_b ?? row.b },
@@ -629,7 +661,6 @@
             });
         }
 
-        // Déterminer la bonne réponse (lettre A/B/C/D, index 0/1/2/3, ou texte exact de la réponse)
         const rawCorrect = row.correct_choice ?? row.correct_answer ?? row.answer ?? row.bonne_reponse ?? row.correct ?? row.solution ?? '';
         const cleanCorrect = String(rawCorrect).trim();
         let correctLetter = '';
@@ -640,7 +671,6 @@
             const idx = parseInt(cleanCorrect, 10);
             if (choices[idx]) correctLetter = choices[idx].letter;
         } else if (cleanCorrect !== '') {
-            // Si la base stocke le texte complet de la bonne réponse, on retrouve sa lettre correspondante
             const found = choices.find(c => c.text.trim().toLowerCase() === cleanCorrect.toLowerCase());
             if (found) {
                 correctLetter = found.letter;
@@ -675,20 +705,27 @@
                 console.error("Erreur lecture advent_questions :", error);
                 poolBadge.innerText = "⚠️ Accès bloqué sur advent_questions";
                 document.getElementById('question-text').innerText =
-                    `Impossible de lire la table "advent_questions" (${error.message}). Vérifie que la lecture publique (SELECT) est autorisée dans Supabase.`;
+                    `Impossible de lire la table "advent_questions" (${error.message}).`;
                 return;
             }
 
             if (!data || data.length === 0) {
                 poolBadge.innerText = "⚠️ 0 ligne dans advent_questions";
                 document.getElementById('question-text').innerText =
-                    "Ta table advent_questions est actuellement vide (ou protégée par une règle RLS).";
+                    "Ta table advent_questions est actuellement vide.";
                 return;
             }
 
             allAdventQuestions = data.map(normalizeQuestionRow);
             refreshDifficultyDropdownForDay();
-            pickRandomQuestion(true);
+
+            if (isMasterAdmin()) {
+                pickRandomQuestion(true);
+            } else {
+                // Les autres joueurs affichent une question initiale et attendent la synchro du Maître du Jeu
+                pickRandomQuestion(false);
+                requestCurrentStateFromMaster();
+            }
 
         } catch (e) {
             console.error(e);
@@ -696,7 +733,6 @@
         }
     }
 
-    // --- METTRE À JOUR LES DIFFICULTÉS DISPONIBLES SELON TES QUESTIONS DU JOUR ---
     function refreshDifficultyDropdownForDay() {
         const diffSelect = document.getElementById('select-difficulty');
         const previousVal = diffSelect.value;
@@ -710,7 +746,6 @@
         optAll.textContent = `Toutes (${dayQuestions.length})`;
         diffSelect.appendChild(optAll);
 
-        // Si le jour a des difficultés précises (ex: Facile, Difficile, etc.), on les affiche avec le compteur !
         if (uniqueDiffs.length > 0) {
             uniqueDiffs.forEach(diff => {
                 const count = dayQuestions.filter(q => q.difficulty.toLowerCase() === diff.toLowerCase()).length;
@@ -728,13 +763,13 @@
             });
         }
 
-        // Conserver la difficulté choisie si elle existe encore pour ce jour, sinon revenir à "Toutes"
         const exists = Array.from(diffSelect.options).some(o => o.value.toLowerCase() === previousVal.toLowerCase());
         diffSelect.value = exists ? Array.from(diffSelect.options).find(o => o.value.toLowerCase() === previousVal.toLowerCase()).value : 'Toutes';
         selectedDifficulty = diffSelect.value;
     }
 
     function onDayChange() {
+        if (!isMasterAdmin()) return;
         selectedDay = parseInt(document.getElementById('select-day').value, 10);
         updateTitle();
         refreshDifficultyDropdownForDay();
@@ -742,12 +777,15 @@
     }
 
     function onDifficultyChange() {
+        if (!isMasterAdmin()) return;
         selectedDifficulty = document.getElementById('select-difficulty').value;
         pickRandomQuestion(true);
     }
 
-    // --- TIRER UNE QUESTION AU HASARD PARMI TES QUESTIONS DU JOUR & DE LA DIFFICULTÉ ---
+    // --- TIRER UNE QUESTION AU HASARD ---
     function pickRandomQuestion(broadcastToAll = true) {
+        if (broadcastToAll && !isMasterAdmin()) return;
+
         document.getElementById('feedback-msg').innerText = "";
         const poolBadge = document.getElementById('display-pool-count');
 
@@ -762,7 +800,7 @@
             poolBadge.innerText = `📚 0 question trouvée`;
             document.getElementById('display-difficulty').innerText = `⚔️ Difficulté : ${selectedDifficulty}`;
             document.getElementById('question-text').innerText =
-                `Aucune question trouvée dans "advent_questions" pour le Jour ${selectedDay}` +
+                `Aucune question trouvée pour le Jour ${selectedDay}` +
                 (selectedDifficulty !== 'Toutes' ? ` (Difficulté : ${selectedDifficulty}).` : `.`);
             document.getElementById('choices-grid').innerHTML = '';
             return;
@@ -770,7 +808,6 @@
 
         poolBadge.innerText = `📚 ${pool.length} question${pool.length > 1 ? 's' : ''} trouvée${pool.length > 1 ? 's' : ''}`;
 
-        // Éviter de retomber 2 fois de suite sur la même question s'il y en a au moins 2
         let candidates = pool;
         if (pool.length > 1 && currentQuestion) {
             candidates = pool.filter(q => q.id !== currentQuestion.id);
@@ -779,19 +816,33 @@
         const chosen = candidates[Math.floor(Math.random() * candidates.length)];
         renderQuestion(chosen);
 
-        if (broadcastToAll && liveChannel) {
-            liveChannel.send({
-                type: 'broadcast',
-                event: 'sync_question',
-                payload: {
-                    day: selectedDay,
-                    difficulty: selectedDifficulty,
-                    question: chosen,
-                    showChoices: areChoicesVisible,
-                    by: currentUserEmail
-                }
-            });
+        if (broadcastToAll && isMasterAdmin() && liveChannel) {
+            broadcastFullState();
         }
+    }
+
+    function broadcastFullState() {
+        if (!isMasterAdmin() || !liveChannel || !currentQuestion) return;
+        liveChannel.send({
+            type: 'broadcast',
+            event: 'sync_question',
+            payload: {
+                day: selectedDay,
+                difficulty: selectedDifficulty,
+                question: currentQuestion,
+                showChoices: areChoicesVisible,
+                by: currentUserEmail
+            }
+        });
+    }
+
+    function requestCurrentStateFromMaster() {
+        if (!liveChannel) return;
+        liveChannel.send({
+            type: 'broadcast',
+            event: 'request_sync',
+            payload: { from: currentUserEmail }
+        });
     }
 
     // --- AFFICHER LA QUESTION ET SES CHOIX ---
@@ -803,8 +854,24 @@
         const grid = document.getElementById('choices-grid');
         grid.innerHTML = '';
 
+        // Seul le Maître du Jeu peut cliquer sur les réponses et déclencher le Bravo
+        if (!isMasterAdmin()) {
+            if (!q.choices || q.choices.length === 0) {
+                return;
+            }
+            q.choices.forEach(c => {
+                const btn = document.createElement('button');
+                btn.className = 'choice-btn spectator-mode';
+                btn.id = `choice-${c.letter}`;
+                btn.disabled = true;
+                btn.innerHTML = `<span class="choice-letter">${c.letter}</span> <span>${c.text}</span>`;
+                grid.appendChild(btn);
+            });
+            return;
+        }
+
+        // Interface interactive complète pour asselinj24@emm.qc.ca
         if (!q.choices || q.choices.length === 0) {
-            // Si la question dans advent_questions est une question ouverte sans choix multiples
             const openBtn = document.createElement('button');
             openBtn.className = 'choice-btn';
             openBtn.style.gridColumn = '1 / -1';
@@ -812,7 +879,7 @@
             openBtn.innerHTML = `<span class="choice-letter">★</span> <span>Valider la bonne réponse (${q.rawCorrectText || 'Réponse orale'})</span>`;
             openBtn.onclick = () => {
                 openBtn.classList.add('correct');
-                triggerBravoCelebration();
+                triggerMasterBravoCelebration();
             };
             grid.appendChild(openBtn);
             return;
@@ -828,8 +895,9 @@
         });
     }
 
-    // --- AFFICHER OU MASQUER LES CHOIX DE RÉPONSE ---
+    // --- AFFICHER OU MASQUER LES CHOIX DE RÉPONSE (ADMIN UNIQUEMENT) ---
     function toggleChoicesVisibility(broadcastToAll = true) {
+        if (!isMasterAdmin()) return;
         areChoicesVisible = !areChoicesVisible;
         applyChoicesVisibilityUI();
 
@@ -847,16 +915,16 @@
         const btn = document.getElementById('btn-toggle-choices');
         if (areChoicesVisible) {
             grid.classList.remove('hidden');
-            btn.innerText = '🙈 MASQUER LES CHOIX';
+            if (btn) btn.innerText = '🙈 MASQUER LES CHOIX';
         } else {
             grid.classList.add('hidden');
-            btn.innerText = '👁️ AFFICHER LES CHOIX';
+            if (btn) btn.innerText = '👁️ AFFICHER LES CHOIX';
         }
     }
 
-    // --- VÉRIFICATION DE LA RÉPONSE ---
+    // --- VÉRIFICATION DE LA RÉPONSE (ADMIN UNIQUEMENT) ---
     function submitAnswer(letter) {
-        if (!currentQuestion) return;
+        if (!isMasterAdmin() || !currentQuestion) return;
         const btn = document.getElementById(`choice-${letter}`);
         const feedback = document.getElementById('feedback-msg');
 
@@ -864,7 +932,7 @@
             btn.classList.add('correct');
             feedback.innerText = "";
             document.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
-            triggerBravoCelebration();
+            triggerMasterBravoCelebration();
         } else {
             btn.classList.remove('wrong');
             void btn.offsetWidth;
@@ -873,8 +941,46 @@
         }
     }
 
-    // --- ANIMATION ULTRA STYLÉE BRAVOOOOOOO ---
-    function triggerBravoCelebration() {
+    // --- ANIMATION « BRAVOOOOOOO » + 3 CHOIX (VISIBLE UNIQUEMENT PAR TOI) ---
+    function triggerMasterBravoCelebration() {
+        if (!isMasterAdmin()) return;
+
+        launchCelebrationConfetti();
+        document.getElementById('bravo-step-1').style.display = 'block';
+        document.getElementById('bravo-step-2').classList.remove('active');
+        document.getElementById('bravo-overlay').classList.add('active');
+    }
+
+    // --- QUAND TU CHOISIS LA RÉCOMPENSE : ELLE S'AFFICHE CHEZ TOI ET CHEZ TOUT LE MONDE ---
+    function selectReward(bigMessage) {
+        if (!isMasterAdmin()) return;
+
+        showChosenRewardOnScreen(bigMessage);
+
+        if (liveChannel) {
+            liveChannel.send({
+                type: 'broadcast',
+                event: 'reveal_reward_all',
+                payload: { message: bigMessage }
+            });
+        }
+    }
+
+    function showChosenRewardOnScreen(bigMessage) {
+        document.getElementById('bravo-step-1').style.display = 'none';
+        document.getElementById('chosen-reward-display').innerText = bigMessage;
+        document.getElementById('bravo-step-2').classList.add('active');
+        document.getElementById('bravo-overlay').classList.add('active');
+
+        const backBtn = document.getElementById('btn-overlay-back-wheel');
+        if (backBtn) {
+            backBtn.style.display = isMasterAdmin() ? 'inline-block' : 'none';
+        }
+
+        launchCelebrationConfetti();
+    }
+
+    function launchCelebrationConfetti() {
         if (typeof confetti === 'function') {
             confetti({
                 zIndex: 9999,
@@ -900,30 +1006,16 @@
                 });
             }, 350);
         }
-
-        document.getElementById('bravo-step-1').style.display = 'block';
-        document.getElementById('bravo-step-2').classList.remove('active');
-        document.getElementById('bravo-overlay').classList.add('active');
     }
 
-    // --- SÉLECTION D'UN DES 3 BOUTONS DE RÉCOMPENSE ---
-    function selectReward(bigMessage) {
-        document.getElementById('bravo-step-1').style.display = 'none';
-        document.getElementById('chosen-reward-display').innerText = bigMessage;
-        document.getElementById('bravo-step-2').classList.add('active');
-
-        if (typeof confetti === 'function') {
-            confetti({
-                zIndex: 9999,
-                particleCount: 130,
-                spread: 110,
-                origin: { y: 0.5 },
-                colors: ['#fde047', '#ffffff', '#d97706']
+    function goBackToWheel(broadcastNav = false) {
+        if (broadcastNav && isMasterAdmin() && liveChannel) {
+            liveChannel.send({
+                type: 'broadcast',
+                event: 'navigate_wheel_all',
+                payload: { url: WHEEL_PAGE_URL }
             });
         }
-    }
-
-    function goBackToWheel() {
         window.location.href = WHEEL_PAGE_URL;
     }
 
@@ -936,16 +1028,27 @@
         });
 
         liveChannel
+            .on('broadcast', { event: 'request_sync' }, () => {
+                // Si un joueur vient d'arriver et que tu es l'admin, tu lui envoies l'état actuel
+                if (isMasterAdmin() && currentQuestion) {
+                    broadcastFullState();
+                }
+            })
             .on('broadcast', { event: 'sync_question' }, ({ payload }) => {
                 if (!payload || !payload.question) return;
+                // Fermer l'overlay de récompense précédent si une nouvelle question est tirée
+                document.getElementById('bravo-overlay').classList.remove('active');
+
                 selectedDay = payload.day;
-                document.getElementById('select-day').value = selectedDay;
+                const daySelect = document.getElementById('select-day');
+                if (daySelect) daySelect.value = selectedDay;
                 updateTitle();
                 refreshDifficultyDropdownForDay();
 
                 if (payload.difficulty) {
                     selectedDifficulty = payload.difficulty;
-                    document.getElementById('select-difficulty').value = selectedDifficulty;
+                    const diffSelect = document.getElementById('select-difficulty');
+                    if (diffSelect) diffSelect.value = selectedDifficulty;
                 }
 
                 areChoicesVisible = !!payload.showChoices;
@@ -960,9 +1063,19 @@
                 areChoicesVisible = !!payload.showChoices;
                 applyChoicesVisibilityUI();
             })
+            .on('broadcast', { event: 'reveal_reward_all' }, ({ payload }) => {
+                if (!payload || !payload.message) return;
+                showChosenRewardOnScreen(payload.message);
+            })
+            .on('broadcast', { event: 'navigate_wheel_all' }, ({ payload }) => {
+                window.location.href = (payload && payload.url) ? payload.url : WHEEL_PAGE_URL;
+            })
             .subscribe((status) => {
                 if (status === 'SUBSCRIBED') {
                     document.getElementById('live-sync-status').innerText = `📡 En direct avec tous les joueurs`;
+                    if (!isMasterAdmin()) {
+                        requestCurrentStateFromMaster();
+                    }
                 }
             });
     }
@@ -983,17 +1096,21 @@
         if (!supabaseClient) {
             statusFullText = "⚠️ Mode local";
             updateStatusDisplay();
+            applyRolePermissionsUI();
             return;
         }
         try {
             const { data: { session } } = await supabaseClient.auth.getSession();
-            if (session && session.user) {
+            if (session && session.user && session.user.email) {
                 currentUserEmail = session.user.email.toLowerCase();
             } else {
-                currentUserEmail = localStorage.getItem('last_active_email') || "guest@local";
+                currentUserEmail = (localStorage.getItem('last_active_email') || "guest@local").toLowerCase();
             }
-            statusFullText = `🟢 Connecté : ${currentUserEmail}`;
+            statusFullText = isMasterAdmin()
+                ? `👑 Maître du Jeu : ${currentUserEmail}`
+                : `🟢 Connecté : ${currentUserEmail}`;
             updateStatusDisplay();
+            applyRolePermissionsUI();
 
             setupRealtimeSync();
             await loadAllQuestionsFromAdventTable();
@@ -1001,6 +1118,7 @@
             console.error(e);
             statusFullText = "🟡 Erreur connexion";
             updateStatusDisplay();
+            applyRolePermissionsUI();
         }
     }
 
