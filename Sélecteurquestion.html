@@ -37,7 +37,6 @@
             pointer-events: none; z-index: 5;
         }
 
-        /* --- EN-TÊTE ROYAL --- */
         .header-banner {
             position: relative;
             width: 95%; max-width: 980px; margin-top: 14px; padding: 14px 24px;
@@ -64,7 +63,6 @@
             margin-top: 4px;
         }
 
-        /* --- CARTE PRINCIPALE DU PARCHEMIN --- */
         .main-container {
             position: relative;
             width: 95%; max-width: 880px;
@@ -78,7 +76,6 @@
             z-index: 10;
         }
 
-        /* Barre de contrôles (Visible uniquement par l'admin asselinj24@emm.qc.ca) */
         .controls-bar {
             display: none;
             flex-wrap: wrap; align-items: center; justify-content: space-between;
@@ -134,7 +131,6 @@
             background: linear-gradient(135deg, #065f46, #047857);
         }
 
-        /* Badge Difficulté + Source + Live */
         .meta-row {
             display: flex; align-items: center; justify-content: space-between;
             margin-bottom: 14px; flex-wrap: wrap; gap: 8px;
@@ -150,6 +146,14 @@
             border: 1.5px solid #d4af37;
             background: rgba(212, 175, 55, 0.18);
             color: #fde047;
+        }
+
+        .badge-player-turn {
+            padding: 5px 14px; border-radius: 20px;
+            font-size: 0.8rem; font-weight: 800;
+            border: 1.5px solid #34d399;
+            background: rgba(6, 95, 70, 0.45);
+            color: #ecfdf5;
         }
 
         .badge-pool {
@@ -168,7 +172,6 @@
             color: #a7f3d0;
         }
 
-        /* Boîte de la question */
         .question-box {
             background: rgba(255, 251, 235, 0.08);
             border: 2px solid rgba(212, 175, 55, 0.65);
@@ -189,7 +192,6 @@
             white-space: pre-line;
         }
 
-        /* Grille des choix de réponse */
         .choices-grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
@@ -224,7 +226,8 @@
         }
 
         .choice-btn.spectator-mode {
-            cursor: default;
+            cursor: not-allowed;
+            opacity: 0.88;
         }
         .choice-btn.spectator-mode:hover {
             transform: none;
@@ -291,7 +294,7 @@
             border: 3.5px solid #fde047;
             border-radius: 30px;
             padding: 34px 28px;
-            max-width: 640px; width: 100%;
+            max-width: 660px; width: 100%;
             text-align: center;
             box-shadow: 0 30px 75px rgba(0, 0, 0, 0.95), 0 0 65px rgba(253, 224, 71, 0.75);
             transform: scale(0.6) translateY(30px);
@@ -304,12 +307,12 @@
 
         .bravo-mega-title {
             font-family: 'Cinzel Decorative', 'Cinzel', serif;
-            font-size: clamp(2.1rem, 5vw, 3.4rem);
+            font-size: clamp(2rem, 4.8vw, 3.3rem);
             font-weight: 900;
             background: linear-gradient(180deg, #ffffff 10%, #fde047 55%, #d97706 100%);
             -webkit-background-clip: text; -webkit-text-fill-color: transparent;
             filter: drop-shadow(0 0 25px rgba(253, 224, 71, 0.95));
-            margin: 0 0 8px 0;
+            margin: 0 0 12px 0;
             animation: pulseGold 1.6s infinite alternate;
         }
 
@@ -321,6 +324,20 @@
         .bravo-subtitle {
             font-size: 1.05rem; color: #fef3c7; font-weight: 600;
             margin-bottom: 22px;
+            line-height: 1.5;
+        }
+
+        .next-wheel-teaser {
+            background: rgba(253, 224, 71, 0.14);
+            border: 1.5px dashed #fde047;
+            border-radius: 18px;
+            padding: 16px 20px;
+            font-family: 'Cinzel', serif;
+            font-size: clamp(1rem, 2.3vw, 1.22rem);
+            font-weight: 800;
+            color: #fde047;
+            margin-top: 10px;
+            box-shadow: 0 0 20px rgba(253, 224, 71, 0.25);
         }
 
         .reward-buttons-stack {
@@ -403,7 +420,6 @@
             background: #fef08a;
         }
 
-        /* --- BARRE DU BAS --- */
         .footer-bar {
             width: 95%; max-width: 980px;
             margin-bottom: 12px;
@@ -484,6 +500,7 @@
         <div class="meta-row">
             <div class="meta-left">
                 <div class="badge-diff" id="display-difficulty">⚔️ Difficulté : —</div>
+                <div class="badge-player-turn" id="display-active-spinner">👑 Tour de : —</div>
                 <div class="badge-pool" id="display-pool-count">📚 Lecture advent_questions...</div>
             </div>
             <div class="badge-live" id="live-sync-status">📡 En direct avec tous les joueurs</div>
@@ -494,7 +511,7 @@
             <p class="question-text" id="question-text">Chargement de la question...</p>
         </div>
 
-        <!-- CHOIX DE RÉPONSE (MASQUÉS OU AFFICHÉS SELON TON CHOIX) -->
+        <!-- CHOIX DE RÉPONSE -->
         <div class="choices-grid hidden" id="choices-grid"></div>
 
         <div class="feedback-msg" id="feedback-msg"></div>
@@ -504,18 +521,18 @@
     <div class="footer-bar">
         <div class="db-group">
             <div class="db-badge" id="db-status">🔌 Connexion...</div>
-            <button class="btn-square-mini" id="btn-toggle-email" onclick="toggleEmailVisibility()" title="Masquer / Afficher le courriel">🙈</button>
+            <button class="btn-square-mini" id="btn-toggle-email" onclick="toggleEmailVisibility()" title="Masquer / Afficher le nom">🙈</button>
         </div>
         <button class="btn-menu" onclick="goBackToWheel(true)">🎡 RETOUR À LA ROUE</button>
     </div>
 
-    <!-- OVERLAY ANIMATION ULTRA STYLÉ : BRAVOOOOOOO (ADMIN) & RÉCOMPENSE PARTAGÉE (TOUS) -->
+    <!-- OVERLAY ANIMATION ULTRA STYLÉ : BRAVOOOOOOO (PERSONNALISÉ PAR RÔLE) & RÉCOMPENSE PARTAGÉE -->
     <div class="bravo-overlay" id="bravo-overlay">
         <div class="bravo-card">
-            <!-- ÉTAPE 1 : BRAVOOOOOOO + LES 3 BOUTONS (UNIQUEMENT POUR TOI / ADMIN) -->
-            <div id="bravo-step-1">
+            <!-- ÉTAPE 1A : UNIQUEMENT POUR TOI (ADMIN) -> LES 3 CHOIX DE RÉCOMPENSES -->
+            <div id="bravo-step-1-admin" style="display:none;">
                 <h2 class="bravo-mega-title">🎉 BRAVOOOOOOO ! 🎉</h2>
-                <div class="bravo-subtitle">Bonne réponse ! Choisissez maintenant la récompense à révéler à tous les joueurs :</div>
+                <div class="bravo-subtitle" id="admin-bravo-sub">Bonne réponse ! Choisissez maintenant la récompense à révéler :</div>
 
                 <div class="reward-buttons-stack">
                     <button class="btn-reward" onclick="selectReward('🎁 BRAVO ! VOUS POUVEZ CHOISIR UN CADEAU ! 🎁')">
@@ -530,6 +547,23 @@
                 </div>
             </div>
 
+            <!-- ÉTAPE 1B : UNIQUEMENT POUR LA PERSONNE QUI A TOURNÉ LA ROUE (PENDANT QUE TU CHOISIS) -->
+            <div id="bravo-step-1-winner" style="display:none;">
+                <h2 class="bravo-mega-title" id="winner-bravo-title">🎉 BRAVOOOOOOO ! 🎉</h2>
+                <div class="bravo-subtitle">
+                    Félicitations ! Tu as trouvé la bonne réponse !<br>
+                    ⏳ Le Maître du Jeu choisit actuellement ta récompense royale...
+                </div>
+            </div>
+
+            <!-- ÉTAPE 1C : POUR TOUS LES AUTRES JOUEURS (PENDANT QUE TU CHOISIS) -->
+            <div id="bravo-step-1-others" style="display:none;">
+                <h2 class="bravo-mega-title" id="others-bravo-title">🎉 BRAVOOOOOOO ! 🎉</h2>
+                <div class="next-wheel-teaser">
+                    ✨ Peut-être seras-tu le prochain à tourner la magnifique roue ! 🎡✨
+                </div>
+            </div>
+
             <!-- ÉTAPE 2 : AFFICHAGE EN TRÈS GROS SUR TON ÉCRAN + TOUS LES AUTRES APPAREILS -->
             <div class="chosen-reward-stage" id="bravo-step-2">
                 <div class="chosen-reward-text" id="chosen-reward-display"></div>
@@ -541,7 +575,6 @@
     </div>
 
 <script>
-    // --- CONFIGURATION SUPABASE & MAÎTRE DU JEU ---
     const SUPABASE_URL = 'https://frwxwmynjgzbjwwjxscp.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZyd3h3bXluamd6Ymp3d2p4c2NwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUxNDQ4OTUsImV4cCI6MjEwMDcyMDg5NX0.2Ps0PvrEu0xqyfN1UjAZ2qcPBEZ-ilMYjApi91omQCA';
     const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
@@ -550,8 +583,13 @@
     const WHEEL_PAGE_URL = 'rouenoel.html';
 
     let currentUserEmail = "guest@local";
+    let currentUserDisplayName = "Invité";
     let statusFullText = "🔌 Connexion...";
     let isEmailHidden = false;
+
+    // Identité de la personne qui a tourné la roue
+    let activeSpinnerEmail = "";
+    let activeSpinnerName = "";
 
     let allAdventQuestions = [];
     let selectedDay = 1;
@@ -564,7 +602,98 @@
         return currentUserEmail.trim().toLowerCase() === MASTER_ADMIN_EMAIL;
     }
 
-    // --- APPLIQUER LES DROITS D'AFFICHAGE (ADMIN VS JOUEURS) ---
+    function isWheelSpinner() {
+        const meEmail = currentUserEmail.trim().toLowerCase();
+        const meName = currentUserDisplayName.trim().toLowerCase();
+
+        if (activeSpinnerEmail && meEmail && meEmail !== "guest@local" && activeSpinnerEmail.trim().toLowerCase() === meEmail) {
+            return true;
+        }
+        if (activeSpinnerName && meName && meName !== "invité" && activeSpinnerName.trim().toLowerCase() === meName) {
+            return true;
+        }
+        return false;
+    }
+
+    // Seuls l'Admin (toi) et la personne qui a tourné la roue peuvent cliquer sur les réponses
+    function canInteractWithQuestion() {
+        return isMasterAdmin() || isWheelSpinner();
+    }
+
+    function formatPlayerLabel(emailOrName) {
+        if (!emailOrName || emailOrName === "guest@local") return "Invité";
+        const trimmed = String(emailOrName).trim();
+        if (!trimmed.includes('@')) return trimmed;
+
+        const lowerEmail = trimmed.toLowerCase();
+        try {
+            const usersMap = JSON.parse(localStorage.getItem('noel_users_list') || "{}");
+            if (usersMap[lowerEmail] && !usersMap[lowerEmail].includes('@')) {
+                return usersMap[lowerEmail];
+            }
+        } catch (e) {}
+
+        const localPart = trimmed.split('@')[0].replace(/[0-9_.-]+/g, ' ').trim();
+        if (!localPart) return "Joueur";
+        return localPart.replace(/\b\w/g, char => char.toUpperCase());
+    }
+
+    function updateActiveSpinnerBadge() {
+        const badge = document.getElementById('display-active-spinner');
+        const label = activeSpinnerName || formatPlayerLabel(activeSpinnerEmail) || "—";
+        if (isMasterAdmin()) {
+            badge.innerText = `👑 Tour de : ${label} (Tu peux aussi cliquer)`;
+        } else if (isWheelSpinner()) {
+            badge.innerText = `👑 C'est ton tour, ${label} ! Clique sur ta réponse`;
+        } else {
+            badge.innerText = `👑 Tour de : ${label} (Lecture seule)`;
+        }
+    }
+
+    // --- CHARGER QUI A TOURNÉ LA ROUE EN DERNIER (URL -> SUPABASE -> LOCALSTORAGE) ---
+    async function loadActiveWheelSpinner() {
+        const params = new URLSearchParams(window.location.search);
+        const urlEmail = (params.get('spinnerEmail') || "").trim().toLowerCase();
+        const urlName = (params.get('spinnerName') || "").trim();
+
+        if (urlEmail || urlName) {
+            activeSpinnerEmail = urlEmail;
+            activeSpinnerName = urlName || formatPlayerLabel(urlEmail);
+        }
+
+        if (supabaseClient) {
+            try {
+                const { data } = await supabaseClient
+                    .from('wheel_spins')
+                    .select('*')
+                    .order('spun_at', { ascending: false })
+                    .limit(1);
+
+                if (data && data.length > 0) {
+                    const last = data[0];
+                    if (!activeSpinnerName) {
+                        activeSpinnerName = formatPlayerLabel(last.email);
+                    }
+                    if (!activeSpinnerEmail) {
+                        activeSpinnerEmail = (last.player_email || (last.email && last.email.includes('@') ? last.email : "")).toLowerCase();
+                    }
+                }
+            } catch (e) {
+                console.warn("Lecture wheel_spins :", e);
+            }
+        }
+
+        if (!activeSpinnerName) {
+            activeSpinnerName = localStorage.getItem('wheel_last_spinner_name') || "";
+        }
+        if (!activeSpinnerEmail) {
+            activeSpinnerEmail = (localStorage.getItem('wheel_last_spinner_email') || "").toLowerCase();
+        }
+
+        updateActiveSpinnerBadge();
+    }
+
+    // --- APPLIQUER LES DROITS D'AFFICHAGE ---
     function applyRolePermissionsUI() {
         const controlsBar = document.getElementById('admin-controls-bar');
         const poolBadge = document.getElementById('display-pool-count');
@@ -574,14 +703,19 @@
             controlsBar.classList.add('admin-visible');
             poolBadge.style.display = 'inline-block';
             subtitle.innerText = '👑 Mode Maître du Jeu • Contrôle complet';
+        } else if (isWheelSpinner()) {
+            controlsBar.classList.remove('admin-visible');
+            poolBadge.style.display = 'none';
+            subtitle.innerText = `✨ C'est à toi de jouer, ${activeSpinnerName || currentUserDisplayName} ! ✨`;
         } else {
             controlsBar.classList.remove('admin-visible');
             poolBadge.style.display = 'none';
-            subtitle.innerText = '✦ Question en direct présentée par le Maître du Jeu ✦';
+            subtitle.innerText = `👀 ${activeSpinnerName || 'Le joueur'} répond à la question en direct`;
         }
+        updateActiveSpinnerBadge();
     }
 
-    // --- INITIALISATION DU SÉLECTEUR DE JOURS (1 À 25) ---
+    // --- SÉLECTEUR DE JOURS (1 À 25) ---
     function populateDaySelect() {
         const select = document.getElementById('select-day');
         for (let d = 1; d <= 25; d++) {
@@ -611,7 +745,7 @@
         document.getElementById('page-main-title').innerText = `🎲 QUESTION ROYALE • JOUR ${selectedDay}`;
     }
 
-    // --- EXTRACTION INTELLIGENTE DES COLONNES DE TA TABLE advent_questions ---
+    // --- EXTRACTION DES QUESTIONS ---
     function extractDayFromRow(row) {
         const raw = row.day_number ?? row.day ?? row.jour ?? row.numero_jour ?? row.calendar_day ?? row.advent_day;
         if (typeof raw === 'number') return raw;
@@ -688,7 +822,6 @@
         };
     }
 
-    // --- CHARGEMENT DE TOUTES LES QUESTIONS DE TA TABLE advent_questions ---
     async function loadAllQuestionsFromAdventTable() {
         const poolBadge = document.getElementById('display-pool-count');
         if (!supabaseClient) {
@@ -702,7 +835,6 @@
                 .select('*');
 
             if (error) {
-                console.error("Erreur lecture advent_questions :", error);
                 poolBadge.innerText = "⚠️ Accès bloqué sur advent_questions";
                 document.getElementById('question-text').innerText =
                     `Impossible de lire la table "advent_questions" (${error.message}).`;
@@ -722,7 +854,6 @@
             if (isMasterAdmin()) {
                 pickRandomQuestion(true);
             } else {
-                // Les autres joueurs affichent une question initiale et attendent la synchro du Maître du Jeu
                 pickRandomQuestion(false);
                 requestCurrentStateFromMaster();
             }
@@ -782,7 +913,6 @@
         pickRandomQuestion(true);
     }
 
-    // --- TIRER UNE QUESTION AU HASARD ---
     function pickRandomQuestion(broadcastToAll = true) {
         if (broadcastToAll && !isMasterAdmin()) return;
 
@@ -831,7 +961,8 @@
                 difficulty: selectedDifficulty,
                 question: currentQuestion,
                 showChoices: areChoicesVisible,
-                by: currentUserEmail
+                spinnerEmail: activeSpinnerEmail,
+                spinnerName: activeSpinnerName
             }
         });
     }
@@ -845,7 +976,7 @@
         });
     }
 
-    // --- AFFICHER LA QUESTION ET SES CHOIX ---
+    // --- AFFICHER LA QUESTION ET SES CHOIX (CLIQUABLES PAR L'ADMIN + CELUI QUI A TOURNÉ LA ROUE) ---
     function renderQuestion(q) {
         currentQuestion = q;
         document.getElementById('question-text').innerText = q.text;
@@ -854,32 +985,18 @@
         const grid = document.getElementById('choices-grid');
         grid.innerHTML = '';
 
-        // Seul le Maître du Jeu peut cliquer sur les réponses et déclencher le Bravo
-        if (!isMasterAdmin()) {
-            if (!q.choices || q.choices.length === 0) {
-                return;
-            }
-            q.choices.forEach(c => {
-                const btn = document.createElement('button');
-                btn.className = 'choice-btn spectator-mode';
-                btn.id = `choice-${c.letter}`;
-                btn.disabled = true;
-                btn.innerHTML = `<span class="choice-letter">${c.letter}</span> <span>${c.text}</span>`;
-                grid.appendChild(btn);
-            });
-            return;
-        }
+        const allowedToClick = canInteractWithQuestion();
 
-        // Interface interactive complète pour asselinj24@emm.qc.ca
+        // Cas question ouverte sans choix A/B/C/D
         if (!q.choices || q.choices.length === 0) {
+            if (!isMasterAdmin()) return;
             const openBtn = document.createElement('button');
             openBtn.className = 'choice-btn';
             openBtn.style.gridColumn = '1 / -1';
             openBtn.style.justifyContent = 'center';
             openBtn.innerHTML = `<span class="choice-letter">★</span> <span>Valider la bonne réponse (${q.rawCorrectText || 'Réponse orale'})</span>`;
             openBtn.onclick = () => {
-                openBtn.classList.add('correct');
-                triggerMasterBravoCelebration();
+                handleCorrectAnswerBroadcast('OPEN');
             };
             grid.appendChild(openBtn);
             return;
@@ -887,15 +1004,18 @@
 
         q.choices.forEach(c => {
             const btn = document.createElement('button');
-            btn.className = 'choice-btn';
+            btn.className = allowedToClick ? 'choice-btn' : 'choice-btn spectator-mode';
             btn.id = `choice-${c.letter}`;
+            btn.disabled = !allowedToClick;
             btn.innerHTML = `<span class="choice-letter">${c.letter}</span> <span>${c.text}</span>`;
-            btn.onclick = () => submitAnswer(c.letter);
+
+            if (allowedToClick) {
+                btn.onclick = () => submitAnswer(c.letter);
+            }
             grid.appendChild(btn);
         });
     }
 
-    // --- AFFICHER OU MASQUER LES CHOIX DE RÉPONSE (ADMIN UNIQUEMENT) ---
     function toggleChoicesVisibility(broadcastToAll = true) {
         if (!isMasterAdmin()) return;
         areChoicesVisible = !areChoicesVisible;
@@ -922,33 +1042,83 @@
         }
     }
 
-    // --- VÉRIFICATION DE LA RÉPONSE (ADMIN UNIQUEMENT) ---
+    // --- VÉRIFICATION DE LA RÉPONSE (ADMIN OU TOURNEUR DE ROUE) ---
     function submitAnswer(letter) {
-        if (!isMasterAdmin() || !currentQuestion) return;
-        const btn = document.getElementById(`choice-${letter}`);
-        const feedback = document.getElementById('feedback-msg');
+        if (!canInteractWithQuestion() || !currentQuestion) return;
 
         if (!currentQuestion.correctLetter || letter === currentQuestion.correctLetter) {
-            btn.classList.add('correct');
-            feedback.innerText = "";
-            document.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
-            triggerMasterBravoCelebration();
+            handleCorrectAnswerBroadcast(letter);
         } else {
-            btn.classList.remove('wrong');
-            void btn.offsetWidth;
-            btn.classList.add('wrong');
-            feedback.innerText = "❌ Oups ! Ce n'est pas la bonne réponse, essayez encore !";
+            applyWrongAnswerVisual(letter);
+            if (liveChannel) {
+                liveChannel.send({
+                    type: 'broadcast',
+                    event: 'answer_wrong',
+                    payload: { letter: letter }
+                });
+            }
         }
     }
 
-    // --- ANIMATION « BRAVOOOOOOO » + 3 CHOIX (VISIBLE UNIQUEMENT PAR TOI) ---
-    function triggerMasterBravoCelebration() {
-        if (!isMasterAdmin()) return;
+    function applyWrongAnswerVisual(letter) {
+        const btn = document.getElementById(`choice-${letter}`);
+        const feedback = document.getElementById('feedback-msg');
+        if (btn) {
+            btn.classList.remove('wrong');
+            void btn.offsetWidth;
+            btn.classList.add('wrong');
+        }
+        feedback.innerText = "❌ Oups ! Ce n'est pas la bonne réponse, essayez encore !";
+    }
 
-        launchCelebrationConfetti();
-        document.getElementById('bravo-step-1').style.display = 'block';
+    function handleCorrectAnswerBroadcast(letter) {
+        applyCorrectAnswerAndShowBravo(letter);
+        if (liveChannel) {
+            liveChannel.send({
+                type: 'broadcast',
+                event: 'answer_correct',
+                payload: {
+                    letter: letter,
+                    winnerName: activeSpinnerName || currentUserDisplayName,
+                    winnerEmail: activeSpinnerEmail || currentUserEmail
+                }
+            });
+        }
+    }
+
+    // --- AFFICHAGE DU BRAVOOOOOOO ADAPTÉ À CHAQUE ÉCRAN ---
+    function applyCorrectAnswerAndShowBravo(letter) {
+        const btn = document.getElementById(`choice-${letter}`);
+        const feedback = document.getElementById('feedback-msg');
+        if (btn) btn.classList.add('correct');
+        feedback.innerText = "";
+        document.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
+
+        const winnerLabel = activeSpinnerName || formatPlayerLabel(activeSpinnerEmail) || "le joueur";
+
+        // Masquer toutes les sous-vues avant d'activer celle qui correspond à cet utilisateur
+        document.getElementById('bravo-step-1-admin').style.display = 'none';
+        document.getElementById('bravo-step-1-winner').style.display = 'none';
+        document.getElementById('bravo-step-1-others').style.display = 'none';
         document.getElementById('bravo-step-2').classList.remove('active');
+
+        if (isMasterAdmin()) {
+            // 1. TOI (Admin) : Tu vois BRAVOOOOOOO + tes 3 boutons de récompenses
+            document.getElementById('admin-bravo-sub').innerText =
+                `Bonne réponse de ${winnerLabel} ! Choisissez maintenant sa récompense :`;
+            document.getElementById('bravo-step-1-admin').style.display = 'block';
+        } else if (isWheelSpinner()) {
+            // 2. LA PERSONNE QUI A TOURNÉ LA ROUE : Son message personnel pendant que tu choisis
+            document.getElementById('winner-bravo-title').innerText = `🎉 BRAVOOOOOOO ${winnerLabel.toUpperCase()} ! 🎉`;
+            document.getElementById('bravo-step-1-winner').style.display = 'block';
+        } else {
+            // 3. TOUS LES AUTRES JOUEURS : Ils voient le BRAVOOOOOOO + "Peut-être seras-tu le prochain à tourner la magnifique roue"
+            document.getElementById('others-bravo-title').innerText = `🎉 BRAVOOOOOOO ${winnerLabel.toUpperCase()} ! 🎉`;
+            document.getElementById('bravo-step-1-others').style.display = 'block';
+        }
+
         document.getElementById('bravo-overlay').classList.add('active');
+        launchCelebrationConfetti();
     }
 
     // --- QUAND TU CHOISIS LA RÉCOMPENSE : ELLE S'AFFICHE CHEZ TOI ET CHEZ TOUT LE MONDE ---
@@ -967,7 +1137,10 @@
     }
 
     function showChosenRewardOnScreen(bigMessage) {
-        document.getElementById('bravo-step-1').style.display = 'none';
+        document.getElementById('bravo-step-1-admin').style.display = 'none';
+        document.getElementById('bravo-step-1-winner').style.display = 'none';
+        document.getElementById('bravo-step-1-others').style.display = 'none';
+
         document.getElementById('chosen-reward-display').innerText = bigMessage;
         document.getElementById('bravo-step-2').classList.add('active');
         document.getElementById('bravo-overlay').classList.add('active');
@@ -1029,15 +1202,17 @@
 
         liveChannel
             .on('broadcast', { event: 'request_sync' }, () => {
-                // Si un joueur vient d'arriver et que tu es l'admin, tu lui envoies l'état actuel
                 if (isMasterAdmin() && currentQuestion) {
                     broadcastFullState();
                 }
             })
             .on('broadcast', { event: 'sync_question' }, ({ payload }) => {
                 if (!payload || !payload.question) return;
-                // Fermer l'overlay de récompense précédent si une nouvelle question est tirée
                 document.getElementById('bravo-overlay').classList.remove('active');
+
+                if (payload.spinnerName) activeSpinnerName = payload.spinnerName;
+                if (payload.spinnerEmail) activeSpinnerEmail = payload.spinnerEmail.toLowerCase();
+                applyRolePermissionsUI();
 
                 selectedDay = payload.day;
                 const daySelect = document.getElementById('select-day');
@@ -1063,6 +1238,18 @@
                 areChoicesVisible = !!payload.showChoices;
                 applyChoicesVisibilityUI();
             })
+            .on('broadcast', { event: 'answer_wrong' }, ({ payload }) => {
+                if (payload && payload.letter) {
+                    applyWrongAnswerVisual(payload.letter);
+                }
+            })
+            .on('broadcast', { event: 'answer_correct' }, ({ payload }) => {
+                if (payload) {
+                    if (payload.winnerName) activeSpinnerName = payload.winnerName;
+                    if (payload.winnerEmail) activeSpinnerEmail = payload.winnerEmail.toLowerCase();
+                    applyCorrectAnswerAndShowBravo(payload.letter);
+                }
+            })
             .on('broadcast', { event: 'reveal_reward_all' }, ({ payload }) => {
                 if (!payload || !payload.message) return;
                 showChosenRewardOnScreen(payload.message);
@@ -1080,7 +1267,6 @@
             });
     }
 
-    // --- CONNEXION & MASQUAGE DU COURRIEL ---
     function toggleEmailVisibility() {
         isEmailHidden = !isEmailHidden;
         const btn = document.getElementById('btn-toggle-email');
@@ -1089,7 +1275,7 @@
     }
 
     function updateStatusDisplay() {
-        document.getElementById('db-status').innerText = isEmailHidden ? '🔒 Courriel masqué' : statusFullText;
+        document.getElementById('db-status').innerText = isEmailHidden ? '🔒 Nom masqué' : statusFullText;
     }
 
     async function initSupabase() {
@@ -1103,12 +1289,19 @@
             const { data: { session } } = await supabaseClient.auth.getSession();
             if (session && session.user && session.user.email) {
                 currentUserEmail = session.user.email.toLowerCase();
+                const metadata = session.user.user_metadata || {};
+                const googleName = metadata.full_name || metadata.name;
+                currentUserDisplayName = googleName ? googleName.trim() : formatPlayerLabel(currentUserEmail);
             } else {
                 currentUserEmail = (localStorage.getItem('last_active_email') || "guest@local").toLowerCase();
+                currentUserDisplayName = formatPlayerLabel(currentUserEmail);
             }
+
+            await loadActiveWheelSpinner();
+
             statusFullText = isMasterAdmin()
-                ? `👑 Maître du Jeu : ${currentUserEmail}`
-                : `🟢 Connecté : ${currentUserEmail}`;
+                ? `👑 Maître du Jeu : ${currentUserDisplayName}`
+                : `🟢 Connecté : ${currentUserDisplayName}`;
             updateStatusDisplay();
             applyRolePermissionsUI();
 
@@ -1122,7 +1315,6 @@
         }
     }
 
-    // --- FLOCONS DE NEIGE ---
     function initSnow() {
         const snowCanvas = document.getElementById('snow-canvas');
         const sCtx = snowCanvas.getContext('2d');
