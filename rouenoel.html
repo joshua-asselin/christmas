@@ -728,6 +728,7 @@
     const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
     let currentUserEmail = "guest@local";
+    let currentUserDisplayName = "Invité";
     let statusFullText = "🔌 Connexion base de données...";
     let isEmailHidden = false;
     let isSpinning = false;
@@ -752,10 +753,33 @@
     const ctx = canvas.getContext('2d');
     const pointerSvg = document.getElementById('wheel-pointer-svg');
 
-    // --- FORMATER LE NOM DU JOUEUR PROPREMENT ---
+    // --- RÉCUPÉRER UNIQUEMENT LE NOM DE LA PERSONNE (JAMAIS L'ADRESSE COURRIEL) ---
     function formatPlayerLabel(emailOrName) {
         if (!emailOrName || emailOrName === "guest@local") return "Invité";
-        return emailOrName;
+        const trimmed = String(emailOrName).trim();
+
+        // Si c'est déjà un nom (sans @), on le retourne directement
+        if (!trimmed.includes('@')) return trimmed;
+
+        const lowerEmail = trimmed.toLowerCase();
+
+        // 1. Si c'est l'utilisateur actuellement connecté et qu'on a son vrai nom Google
+        if (lowerEmail === currentUserEmail && currentUserDisplayName && !currentUserDisplayName.includes('@')) {
+            return currentUserDisplayName;
+        }
+
+        // 2. Chercher dans la liste des noms enregistrés dans index.html (noel_users_list)
+        try {
+            const usersMap = JSON.parse(localStorage.getItem('noel_users_list') || "{}");
+            if (usersMap[lowerEmail] && !usersMap[lowerEmail].includes('@')) {
+                return usersMap[lowerEmail];
+            }
+        } catch (e) {}
+
+        // 3. Sinon, extraire un joli prénom depuis l'identifiant avant le "@" (ex: "josh.asselin15@..." -> "Josh Asselin")
+        const localPart = trimmed.split('@')[0].replace(/[0-9_.-]+/g, ' ').trim();
+        if (!localPart) return "Joueur";
+        return localPart.replace(/\b\w/g, char => char.toUpperCase());
     }
 
     // --- BASCULEMENT GROS PLAN / TAILLE NORMALE DE LA ROUE ---
@@ -766,17 +790,17 @@
         zoomBtn.title = isZoomed ? 'Réduire la roue' : 'Agrandir la roue';
     }
 
-    // --- MASQUER / AFFICHER LE COURRIEL ---
+    // --- MASQUER / AFFICHER LE NOM ---
     function toggleEmailVisibility() {
         isEmailHidden = !isEmailHidden;
         const btn = document.getElementById('btn-toggle-email');
         btn.innerText = isEmailHidden ? '👁️' : '🙈';
-        btn.title = isEmailHidden ? 'Afficher le courriel' : 'Masquer le courriel';
+        btn.title = isEmailHidden ? 'Afficher le nom' : 'Masquer le nom';
         updateStatusDisplay();
     }
 
     function updateStatusDisplay() {
-        document.getElementById('db-status').innerText = isEmailHidden ? '🔒 Courriel masqué' : statusFullText;
+        document.getElementById('db-status').innerText = isEmailHidden ? '🔒 Nom masqué' : statusFullText;
     }
 
     // --- DESSIN DE LA ROUE ANTIQUE 1600 (1 À 25) ---
@@ -898,7 +922,8 @@
             chosenIndex: chosenIndex,
             randomJitter: randomJitter,
             extraTurns: extraTurns,
-            spunBy: currentUserEmail
+            spunBy: currentUserDisplayName,
+            spunByEmail: currentUserEmail
         };
 
         if (wheelRealtimeChannel) {
@@ -921,7 +946,7 @@
         document.getElementById('btn-center-spin').disabled = true;
         document.getElementById('btn-main-spin').disabled = true;
 
-        lastSpinnerName = formatPlayerLabel(payload.spunBy);
+        lastSpinnerName = formatPlayerLabel(payload.spunBy || payload.spunByEmail);
         const spinnerBanner = document.getElementById('last-spinner-banner');
         spinnerBanner.classList.add('active-spin');
         spinnerBanner.innerHTML = `🎡 Roue tournée en direct par : <strong>${lastSpinnerName}</strong>...`;
@@ -985,12 +1010,12 @@
         localStorage.setItem('wheel_last_day', day.toString());
         localStorage.setItem('wheel_last_timestamp', new Date().toISOString());
 
-        // Mettre à jour le bandeau permanent sous la roue
+        // Mettre à jour le bandeau permanent sous la roue avec le NOM uniquement
         document.getElementById('last-spinner-banner').innerHTML =
             `👑 Dernier tour par : <strong>${spinnerLabel}</strong> ➔ <strong>Jour ${day}</strong>`;
 
         if (isInitiator) {
-            await saveSpinToSupabase(day);
+            await saveSpinToSupabase(day, spinnerLabel);
         }
 
         document.getElementById('res-spinner-owner').innerText = `👑 Roue lancée par : ${spinnerLabel}`;
@@ -1049,7 +1074,7 @@
             }
 
             container.innerHTML = data.map(item => {
-                const who = formatPlayerLabel(item.email);
+                const who = formatPlayerLabel(item.player_name || item.email);
                 const dateObj = item.spun_at ? new Date(item.spun_at) : null;
                 const timeStr = dateObj ? dateObj.toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' }) : '';
                 return `
@@ -1107,14 +1132,28 @@
         try {
             const { data: { session } } = await supabaseClient.auth.getSession();
             if (session && session.user) {
-                currentUserEmail = session.user.email.toLowerCase();
+                currentUserEmail = (session.user.email || "guest@local").toLowerCase();
+                const metadata = session.user.user_metadata || {};
+                const googleName = metadata.full_name || metadata.name;
+                currentUserDisplayName = googleName ? googleName.trim() : formatPlayerLabel(currentUserEmail);
+
+                // Mémoriser l'association courriel -> nom localement
+                try {
+                    const usersMap = JSON.parse(localStorage.getItem('noel_users_list') || "{}");
+                    if (currentUserEmail !== "guest@local" && currentUserDisplayName) {
+                        usersMap[currentUserEmail] = currentUserDisplayName;
+                        localStorage.setItem('noel_users_list', JSON.stringify(usersMap));
+                    }
+                } catch (e) {}
             } else {
-                currentUserEmail = localStorage.getItem('last_active_email') || "guest@local";
+                currentUserEmail = (localStorage.getItem('last_active_email') || "guest@local").toLowerCase();
+                currentUserDisplayName = formatPlayerLabel(currentUserEmail);
             }
-            statusFullText = `🟢 Connecté : ${currentUserEmail}`;
+
+            statusFullText = `🟢 Connecté : ${currentUserDisplayName}`;
             updateStatusDisplay();
 
-            // Charger le tout dernier tour depuis wheel_spins pour savoir qui a tourné en dernier
+            // Charger le tout dernier tour depuis wheel_spins avec le nom de la personne
             try {
                 const { data: lastSpins } = await supabaseClient
                     .from('wheel_spins')
@@ -1124,7 +1163,7 @@
 
                 if (lastSpins && lastSpins.length > 0) {
                     const last = lastSpins[0];
-                    const who = formatPlayerLabel(last.email);
+                    const who = formatPlayerLabel(last.player_name || last.email);
                     document.getElementById('last-spinner-banner').innerHTML =
                         `👑 Dernier tour par : <strong>${who}</strong> ➔ <strong>Jour ${last.rolled_day}</strong>`;
                 }
@@ -1164,13 +1203,14 @@
         }
     }
 
-    async function saveSpinToSupabase(day) {
+    async function saveSpinToSupabase(day, spinnerName) {
         if (!supabaseClient) return;
         try {
+            // On enregistre le nom de la personne dans la colonne email (et/ou player_name) pour que tous les appareils voient le nom
             await supabaseClient
                 .from('wheel_spins')
                 .insert({
-                    email: currentUserEmail,
+                    email: spinnerName || currentUserDisplayName,
                     rolled_day: day,
                     spun_at: new Date().toISOString()
                 });
