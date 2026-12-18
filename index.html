@@ -256,10 +256,14 @@
         .view-section { display: none; flex-direction: column; align-items: center; width: 100%; opacity: 0; }
         .active-view { display: flex; opacity: 1; animation: smoothSlideUp 0.5s ease forwards; }
 
-        .admin-textarea, .admin-input { 
+        .admin-textarea, .admin-input, .admin-select { 
             padding: 8px 12px; width: 88%; border-radius: 10px; border: 1.5px solid #8e5a31; 
             margin: 4px 0; font-size: 0.88rem; text-align: center; background: #fffdf8;
-            font-family: 'Poppins', sans-serif;
+            font-family: 'Poppins', sans-serif; color: #3d240b;
+        }
+        .admin-select {
+            cursor: pointer;
+            font-weight: 600;
         }
         .admin-textarea { height: 85px; text-align: left; resize: none; }
 
@@ -311,7 +315,7 @@
                 padding: 7px 6px !important;
                 font-size: 0.74rem !important;
             }
-            .admin-textarea, .admin-input {
+            .admin-textarea, .admin-input, .admin-select {
                 width: 94% !important;
                 font-size: 0.78rem !important;
                 padding: 6px 8px !important;
@@ -378,7 +382,7 @@
                 font-size: 0.74rem !important;
             }
             .admin-textarea { height: 55px !important; }
-            .admin-textarea, .admin-input {
+            .admin-textarea, .admin-input, .admin-select {
                 width: 90% !important;
                 padding: 5px 8px !important;
                 font-size: 0.76rem !important;
@@ -450,9 +454,18 @@
 <div id="unlock-modal-overlay">
     <div class="reply-modal-card">
         <h2 style="font-family:'Cinzel', serif; color:#800c19; margin-top:0; font-size: 1.3rem;">🔓 GESTION DES CASES</h2>
-        <p style="font-size:0.82rem; color:#3d240b; margin-bottom:12px;">Débloque ou rebloque une case du calendrier de l'Avent pour un joueur :</p>
-        <input type="email" id="unlock-email-input" class="admin-input" placeholder="Adresse courriel" style="width: 100%; margin-bottom: 8px;">
-        <input type="number" id="unlock-day-input" class="admin-input" placeholder="Jour (Ex: 1)" min="1" max="25" style="width: 100%; margin-bottom: 12px;">
+        <p style="font-size:0.82rem; color:#3d240b; margin-bottom:12px;">
+            Choisis un joueur et entre un ou plusieurs jours séparés par des virgules (Ex : <strong>20,21,22</strong>) :
+        </p>
+
+        <select id="unlock-email-select" class="admin-select" style="width: 100%; margin-bottom: 8px;" onchange="onUnlockPersonSelectChange()">
+            <option value="">⏳ Chargement des joueurs...</option>
+        </select>
+
+        <input type="email" id="unlock-email-custom-input" class="admin-input" placeholder="Entre l'adresse courriel manuellement" style="display: none; width: 100%; margin-bottom: 8px;">
+
+        <input type="text" id="unlock-day-input" class="admin-input" placeholder="Jours (Ex: 20,21,22 ou 20-22)" style="width: 100%; margin-bottom: 12px;">
+
         <div style="display: flex; gap: 8px; justify-content: center; width: 100%;">
             <button class="btn-question btn-green" style="flex: 1; padding: 10px; font-size: 0.85rem; margin:0;" onclick="adminUnlockDay()">🔓 Débloquer</button>
             <button class="btn-question btn-red" style="flex: 1; padding: 10px; font-size: 0.85rem; margin:0;" onclick="adminLockDay()">🔒 Rebloquer</button>
@@ -856,10 +869,132 @@
         switchView('view-admin-list');
     }
 
-    function openUnlockModal() {
-        document.getElementById('unlock-email-input').value = "";
+    // --- GESTION DES CASES DÉBLOQUÉES (MENU DÉROULANT + JOURS MULTIPLES 20,21,22) ---
+    async function populateUnlockPeopleDropdown() {
+        const selectEl = document.getElementById('unlock-email-select');
+        const customInput = document.getElementById('unlock-email-custom-input');
+        selectEl.innerHTML = `<option value="">⏳ Chargement des joueurs...</option>`;
+        customInput.style.display = 'none';
+        customInput.value = '';
+
+        const peopleMap = new Map();
+
+        // 1. Noms enregistrés localement
+        try {
+            const localUsers = JSON.parse(localStorage.getItem('noel_users_list') || "{}");
+            for (const [email, name] of Object.entries(localUsers)) {
+                const cleanEmail = email.trim().toLowerCase();
+                if (cleanEmail.includes('@') && !cleanEmail.endsWith('_2027')) {
+                    peopleMap.set(cleanEmail, name && name !== cleanEmail ? `${name} (${cleanEmail})` : cleanEmail);
+                }
+            }
+        } catch (e) {}
+
+        // 2. Récupérer aussi tous les courriels depuis Supabase (user_letters, advent_progress, user_progress)
+        if (supabaseClient) {
+            try {
+                const [lettersRes, adventRes, progressRes] = await Promise.all([
+                    supabaseClient.from('user_letters').select('email'),
+                    supabaseClient.from('advent_progress').select('email'),
+                    supabaseClient.from('user_progress').select('user_email').limit(1000)
+                ]);
+
+                (lettersRes.data || []).forEach(r => {
+                    const em = (r.email || '').trim().toLowerCase();
+                    if (em.includes('@') && !em.endsWith('_2027') && !peopleMap.has(em)) {
+                        peopleMap.set(em, em);
+                    }
+                });
+
+                (adventRes.data || []).forEach(r => {
+                    const em = (r.email || '').trim().toLowerCase();
+                    if (em.includes('@') && !em.endsWith('_2027') && !peopleMap.has(em)) {
+                        peopleMap.set(em, em);
+                    }
+                });
+
+                (progressRes.data || []).forEach(r => {
+                    const em = (r.user_email || '').trim().toLowerCase();
+                    if (em.includes('@') && em !== 'guest@local' && !em.endsWith('_2027') && !peopleMap.has(em)) {
+                        peopleMap.set(em, em);
+                    }
+                });
+            } catch (e) {
+                console.warn("Erreur chargement liste des joueurs :", e);
+            }
+        }
+
+        const sortedEntries = Array.from(peopleMap.entries()).sort((a, b) => a[1].localeCompare(b[1], 'fr'));
+
+        selectEl.innerHTML = `<option value="">-- Sélectionne une personne --</option>`;
+        sortedEntries.forEach(([email, label]) => {
+            const opt = document.createElement('option');
+            opt.value = email;
+            opt.textContent = label;
+            selectEl.appendChild(opt);
+        });
+
+        const customOpt = document.createElement('option');
+        customOpt.value = '__custom__';
+        customOpt.textContent = '➕ Entrer une autre adresse courriel...';
+        selectEl.appendChild(customOpt);
+    }
+
+    function onUnlockPersonSelectChange() {
+        const selectEl = document.getElementById('unlock-email-select');
+        const customInput = document.getElementById('unlock-email-custom-input');
+        if (selectEl.value === '__custom__') {
+            customInput.style.display = 'block';
+            customInput.focus();
+        } else {
+            customInput.style.display = 'none';
+            customInput.value = '';
+        }
+    }
+
+    function getSelectedUnlockEmail() {
+        const selectVal = document.getElementById('unlock-email-select').value;
+        if (selectVal === '__custom__') {
+            return document.getElementById('unlock-email-custom-input').value.trim().toLowerCase();
+        }
+        return selectVal.trim().toLowerCase();
+    }
+
+    // Analyse une saisie comme "20,21,22" ou "20, 21, 22" ou "20-22" et retourne [20, 21, 22]
+    function parseDaysList(rawInput) {
+        if (!rawInput) return [];
+        const parts = String(rawInput).split(/[,;\s]+/).filter(Boolean);
+        const daysSet = new Set();
+
+        for (const part of parts) {
+            if (part.includes('-')) {
+                const [startStr, endStr] = part.split('-');
+                const start = parseInt(startStr, 10);
+                const end = parseInt(endStr, 10);
+                if (!isNaN(start) && !isNaN(end) && start >= 1 && end <= 25 && start <= end) {
+                    for (let d = start; d <= end; d++) {
+                        daysSet.add(d);
+                    }
+                } else {
+                    return null;
+                }
+            } else {
+                const num = Number(part);
+                if (Number.isInteger(num) && num >= 1 && num <= 25) {
+                    daysSet.add(num);
+                } else {
+                    return null;
+                }
+            }
+        }
+
+        return Array.from(daysSet).sort((a, b) => a - b);
+    }
+
+    async function openUnlockModal() {
         document.getElementById('unlock-day-input').value = "";
         document.getElementById('unlock-modal-overlay').style.display = 'flex';
+        await populateUnlockPeopleDropdown();
     }
 
     function closeUnlockModal() {
@@ -867,54 +1002,72 @@
     }
 
     async function adminUnlockDay() {
-        const email = document.getElementById('unlock-email-input').value.trim().toLowerCase();
-        const day = parseInt(document.getElementById('unlock-day-input').value);
+        const email = getSelectedUnlockEmail();
+        const rawDays = document.getElementById('unlock-day-input').value.trim();
+        const days = parseDaysList(rawDays);
 
-        if (!email || !email.includes('@') || !day) return alert("Veuillez saisir une adresse courriel et un numéro de jour valides.");
+        if (!email || !email.includes('@')) {
+            return alert("Veuillez sélectionner une personne (ou saisir une adresse courriel valide).");
+        }
+        if (!days || days.length === 0) {
+            return alert("Veuillez entrer un ou plusieurs jours valides entre 1 et 25 (ex : 20 ou 20,21,22).");
+        }
+
+        const rowsToUpsert = days.map(day => ({ user_email: email, day: day }));
 
         const { error } = await supabaseClient
             .from('unlocked_days')
-            .upsert({ user_email: email, day: day }, { onConflict: 'user_email,day' });
+            .upsert(rowsToUpsert, { onConflict: 'user_email,day' });
 
-        if (error) alert("Erreur : " + error.message);
-        else {
-            alert(`La case du Jour ${day} a été DÉBLOQUÉE pour ${email} !`);
+        if (error) {
+            alert("Erreur : " + error.message);
+        } else {
+            const labelJours = days.length > 1 ? `des Jours ${days.join(', ')}` : `du Jour ${days[0]}`;
+            alert(`🔓 La case ${labelJours} a été DÉBLOQUÉE pour ${email} !`);
             closeUnlockModal();
         }
     }
 
     async function adminLockDay() {
-        const email = document.getElementById('unlock-email-input').value.trim().toLowerCase();
-        const day = parseInt(document.getElementById('unlock-day-input').value);
+        const email = getSelectedUnlockEmail();
+        const rawDays = document.getElementById('unlock-day-input').value.trim();
+        const days = parseDaysList(rawDays);
 
-        if (!email || !email.includes('@') || !day) return alert("Veuillez saisir une adresse courriel et un numéro de jour valides.");
+        if (!email || !email.includes('@')) {
+            return alert("Veuillez sélectionner une personne (ou saisir une adresse courriel valide).");
+        }
+        if (!days || days.length === 0) {
+            return alert("Veuillez entrer un ou plusieurs jours valides entre 1 et 25 (ex : 20 ou 20,21,22).");
+        }
 
         const { error: errUnlocked } = await supabaseClient
             .from('unlocked_days')
             .delete()
             .eq('user_email', email)
-            .eq('day', day);
+            .in('day', days);
 
         if (errUnlocked) {
             alert("Erreur lors de la suppression du déblocage : " + errUnlocked.message);
             return;
         }
 
+        // Retirer aussi ces jours de opened_doors dans advent_progress (colonne email)
         const { data: progressData } = await supabaseClient
             .from('advent_progress')
             .select('opened_doors')
-            .eq('user_email', email)
+            .eq('email', email)
             .maybeSingle();
 
-        if (progressData && progressData.opened_doors) {
-            const updatedDoors = progressData.opened_doors.filter(d => d !== day);
+        if (progressData && Array.isArray(progressData.opened_doors)) {
+            const updatedDoors = progressData.opened_doors.filter(d => !days.includes(Number(d)));
             await supabaseClient
                 .from('advent_progress')
                 .update({ opened_doors: updatedDoors })
-                .eq('user_email', email);
+                .eq('email', email);
         }
 
-        alert(`La case du Jour ${day} a été REBLOQUÉE pour ${email} !`);
+        const labelJours = days.length > 1 ? `des Jours ${days.join(', ')}` : `du Jour ${days[0]}`;
+        alert(`🔒 La case ${labelJours} a été REBLOQUÉE pour ${email} !`);
         closeUnlockModal();
     }
 
